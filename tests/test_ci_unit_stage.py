@@ -90,6 +90,7 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make engine-headroom-report") + 1, "make check-engine-headroom")  # added by this lane
     expected.insert(expected.index("make check-wiring") + 1, "make check-ci-discipline")  # added by this lane
     expected.insert(expected.index("make check-ci-discipline") + 1, "make check-gh-json-fields")  # added by this lane
+    expected.insert(expected.index("make check-gh-json-fields") + 1, "make check-test-tiers")  # issue #6569 the unit/integration tier contract, after check-gh-json-fields
     expected.insert(expected.index("make check-docs") + 1, "make check-wiki-schema")  # added by this lane
     expected.insert(expected.index("make check-wiki-schema") + 1, "make check-wiki-graph")  # added by this lane
     expected.insert(expected.index("make check-wiki-graph") + 1, "make check-wiki-index")  # added by this lane
@@ -120,9 +121,9 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240 and #6215 additions,
     # gate-classification-usable
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6186, #6217
-    # additions, plus the #6230 strata build-stamp pair and the #6572 wiki-lookup gate,
-    # gate-classification-usable
-    assert len(targets) == 82
+    # additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup gate and
+    # the #6569 check-test-tiers gate, gate-classification-usable
+    assert len(targets) == 83
     assert targets[0] == "test-unit"
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
                  "check-engine-capabilities", "check-engine-docs", "check-docs",
@@ -166,12 +167,12 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     # When --dry-run is requested
     rc = ci_unit.main(["--dry-run"])
     out = capsys.readouterr().out.splitlines()
-    # Then all 82 planned commands (51 base + the #2701, #515, #2923, #3444, #5040, #4984,
+    # Then all 83 planned commands (51 base + the #2701, #515, #2923, #3444, #5040, #4984,
     # #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6215, #6186, #6217, the
-    # #4984 distro-refresh gate, the #6230 strata build-stamp pair and the #6572 wiki-lookup
-    # gate) are printed, none executed
+    # #4984 distro-refresh gate, the #6230 strata build-stamp pair, the #6572 wiki-lookup
+    # gate and the #6569 check-test-tiers gate) are printed, none executed
     assert rc == 0
-    assert len(out) == 82
+    assert len(out) == 83
     # And the distro-refresh check sits directly after the base pins it supplements
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
     assert out[0].endswith("test-unit")
