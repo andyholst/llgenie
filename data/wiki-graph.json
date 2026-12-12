@@ -1,7 +1,7 @@
 {
-  "nodes": 1300,
-  "edges": 1524,
-  "linked_nodes": 1299,
+  "nodes": 1301,
+  "edges": 1525,
+  "linked_nodes": 1300,
   "orphans": 1,
   "orphan_notes": [
     "log"
@@ -9173,6 +9173,13 @@
       ]
     },
     {
+      "note": "2026-12-09-engine-bump-pin-hold-6546",
+      "out": [],
+      "in": [
+        "index"
+      ]
+    },
+    {
       "note": "2026-12-09-ghcr-publish-credential-6564",
       "out": [],
       "in": [
@@ -10524,6 +10531,7 @@
         "2026-12-08-scanner-publish-credential-5006",
         "2026-12-08-test-tier-contract-6569",
         "2026-12-09-bump-pin-exception-6544",
+        "2026-12-09-engine-bump-pin-hold-6546",
         "2026-12-09-ghcr-publish-credential-6564",
         "2026-12-09-hf-throttle-timeout-748",
         "2026-12-09-lane-derived-artifacts-6589",
