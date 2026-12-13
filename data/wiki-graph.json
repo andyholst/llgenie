@@ -1,7 +1,7 @@
 {
-  "nodes": 1303,
-  "edges": 1530,
-  "linked_nodes": 1302,
+  "nodes": 1304,
+  "edges": 1532,
+  "linked_nodes": 1303,
   "orphans": 1,
   "orphan_notes": [
     "log"
@@ -26,7 +26,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2285,
+  "issues": 2288,
   "graph": [
     {
       "note": "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -8843,6 +8843,7 @@
         "2026-12-06-wiki-schema-contract-6193"
       ],
       "in": [
+        "2026-12-07-sync-guard-ratchet-authority-6357",
         "index"
       ]
     },
@@ -9066,6 +9067,15 @@
     {
       "note": "2026-12-07-surogate-bump",
       "out": [],
+      "in": [
+        "index"
+      ]
+    },
+    {
+      "note": "2026-12-07-sync-guard-ratchet-authority-6357",
+      "out": [
+        "2026-12-06-agents-budget-6205"
+      ],
       "in": [
         "index"
       ]
@@ -10541,6 +10551,7 @@
         "2026-12-07-pr-body-wiki-line-6378",
         "2026-12-07-soul-names-its-targets-6221",
         "2026-12-07-surogate-bump",
+        "2026-12-07-sync-guard-ratchet-authority-6357",
         "2026-12-07-top-tier-48gib-cell-6242",
         "2026-12-07-trend-matrix-repin-6383",
         "2026-12-07-wiki-graph-stem-only-6344",
