@@ -48,7 +48,7 @@ def test_the_ci_unit_recipe_is_the_thin_wrapper_of_the_entry_point():
     tab_lines = [l for l in _recipe().splitlines() if l.startswith("\t")]
     # Then it is one line, the entry-point call, with no leftover $(MAKE) sequence
     assert len(tab_lines) == 1, tab_lines
-    assert tab_lines[0].strip() == "@python3 scripts/ci_unit.py"
+    assert tab_lines[0].strip() == "@python3 scripts/ci_unit.py $(if $(GATE_TIER),--tier $(GATE_TIER),)"  # issue #6575 the tier the lane runs
     assert "$(MAKE)" not in _recipe()
 
 
@@ -113,6 +113,7 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make fleet-docs-freshness-report") + 1, "make fleet-docs-stamp")  # added by issue #6362 (stamp the census for the head being tested, so a merged lane never trips its own freshness gate)
     expected.insert(expected.index("make check-fleet-docs-freshness") + 1, "make lane-scope-report")  # issue #6563 the lane-scope-report step
     expected.insert(expected.index("make lane-scope-report") + 1, "make check-lane-scope")  # issue #6563 the check-lane-scope step
+    expected.insert(expected.index("make check-gh-json-fields") + 1, "make check-gate-tiers")  # added by issue #6575 (the PR/main gate tier guard)
     expected.insert(expected.index("make check-lane-scope") + 1, "make issue-producer-survey-report")  # issue 6549 the issue-producer-survey-report step
     expected.insert(expected.index("make issue-producer-survey-report") + 1, "make check-issue-producer-survey")  # issue 6549 the check-issue-producer-survey step
     assert list(ci_unit.MAKE_SEQUENCE) == expected
@@ -123,10 +124,10 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     targets = ci_unit.sequence_targets()
     # Then they are the 51 base gates in execution order plus the #2701, #515, #2923, #3444,
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6186, #6217,
-    # #6563, #6549 additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup
-    # gate, the #6569 check-test-tiers gate and the #6549 issue-producer-survey pair,
-    # gate-classification-usable
-    assert len(targets) == 86
+    # #6563, #6549, #6575 additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup
+    # gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair and the
+    # #6575 gate-tier guard, gate-classification-usable
+    assert len(targets) == 87
     assert targets[0] == "test-unit"
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
                  "check-engine-capabilities", "check-engine-docs", "check-docs",
@@ -170,13 +171,13 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     # When --dry-run is requested
     rc = ci_unit.main(["--dry-run"])
     out = capsys.readouterr().out.splitlines()
-    # Then all 86 planned commands (51 base + the #2701, #515, #2923, #3444, #5040, #4984,
+    # Then all 87 planned commands (51 base + the #2701, #515, #2923, #3444, #5040, #4984,
     # #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6215, #6186, #6217, #6563, #6549,
-    # the #4984 distro-refresh gate, the #6230 strata build-stamp pair, the #6572 wiki-lookup
-    # gate, the #6569 check-test-tiers gate and the #6549 issue-producer-survey pair) are
-    # printed, none executed
+    # #6575, the #4984 distro-refresh gate, the #6230 strata build-stamp pair, the #6572
+    # wiki-lookup gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair
+    # and the #6575 gate-tier guard) are printed, none executed
     assert rc == 0
-    assert len(out) == 86
+    assert len(out) == 87
     # And the distro-refresh check sits directly after the base pins it supplements
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
     # And the stamp sits between the census it reads and the gate that judges it (issue #6362)
