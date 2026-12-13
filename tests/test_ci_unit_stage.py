@@ -73,8 +73,7 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     # `make check-fleet-map` (issue #6213), inserted directly after
     # `make check-fleet-sop`; and `make check-wiki-entities` +
     # `make check-fleet-entity-pages` (issue #6215), inserted directly after
-    # `make check-fleet-map`; and `make lane-scope-report`, `make check-lane-scope` (issue #6563), inserted directly
-    # after `make check-fleet-docs-freshness`.
+    # `make check-fleet-map`.
     # `make check-fleet-sop`; and `make check-wiki-graph` (issue #6186), inserted directly
     # after `make check-wiki-schema`.
     assert base[0] == "make test-unit" and len(base) == 51
@@ -106,11 +105,12 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make check-issue-bodies") + 1, "make check-agent-access")  # added by this lane
     expected.insert(expected.index("make check-agent-model") + 1, "make portal-tags-report")  # added by this lane
     expected.insert(expected.index("make portal-tags-report") + 1, "make check-portal-tags")  # added by this lane
-    expected.insert(expected.index("make check-fleet-docs-freshness") + 1, "make lane-scope-report")  # issue #6563 the lane-scope-report step
-    expected.insert(expected.index("make lane-scope-report") + 1, "make check-lane-scope")  # issue #6563 the check-lane-scope step
     expected.insert(expected.index("make check-agent-profiles-ratchet") + 1, "make agents-budget-report")  # added by this lane
     expected.insert(expected.index("make agents-budget-report") + 1, "make check-agents-budget")  # added by this lane
     expected.insert(expected.index("make check-wiki-index") + 1, "make check-wiki-lookup")  # added by issue #6572 (the corpus must answer a query, from the checkout it runs in)
+    expected.insert(expected.index("make fleet-docs-freshness-report") + 1, "make fleet-docs-stamp")  # added by issue #6362 (stamp the census for the head being tested, so a merged lane never trips its own freshness gate)
+    expected.insert(expected.index("make check-fleet-docs-freshness") + 1, "make lane-scope-report")  # issue #6563 the lane-scope-report step
+    expected.insert(expected.index("make lane-scope-report") + 1, "make check-lane-scope")  # issue #6563 the check-lane-scope step
     assert list(ci_unit.MAKE_SEQUENCE) == expected
 
 
@@ -123,14 +123,14 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6186, #6217
     # additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup gate and
     # the #6569 check-test-tiers gate, gate-classification-usable
-    assert len(targets) == 83
+    assert len(targets) == 84
     assert targets[0] == "test-unit"
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
                  "check-engine-capabilities", "check-engine-docs", "check-docs",
                  "check-wiki-schema", "check-wiki-index", "check-wiki-graph",
                  "fleet-sop-report", "check-fleet-sop",
                  "fleet-map-report", "check-fleet-map",
-                 "fleet-docs-freshness-report", "check-fleet-docs-freshness",
+                 "fleet-docs-freshness-report", "fleet-docs-stamp", "check-fleet-docs-freshness",
                  "agents-budget-report", "check-agents-budget",
                  "check-wiki-entities", "check-fleet-entity-pages",
                  "check-wiki-lookup",
@@ -172,9 +172,11 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     # #4984 distro-refresh gate, the #6230 strata build-stamp pair, the #6572 wiki-lookup
     # gate and the #6569 check-test-tiers gate) are printed, none executed
     assert rc == 0
-    assert len(out) == 83
+    assert len(out) == 84
     # And the distro-refresh check sits directly after the base pins it supplements
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
+    # And the stamp sits between the census it reads and the gate that judges it (issue #6362)
+    assert out.index("make fleet-docs-stamp") == out.index("make fleet-docs-freshness-report") + 1
     assert out[0].endswith("test-unit")
 
 
