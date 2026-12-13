@@ -1,8 +1,8 @@
 {
-  "nodes": 1311,
+  "nodes": 1312,
   "edges": 236,
   "linked_nodes": 169,
-  "orphans": 1142,
+  "orphans": 1143,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1144,6 +1144,7 @@
     "2026-12-09-engine-bump-pin-hold-6546",
     "2026-12-09-ghcr-publish-credential-6564",
     "2026-12-09-proof-patch-id-6586",
+    "2026-12-13-top-tier-existence-only-6901",
     "index",
     "log"
   ],

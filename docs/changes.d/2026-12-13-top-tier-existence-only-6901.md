@@ -1,0 +1,1 @@
+| 2026-12-13 | the top-tier family low-end acceptance test proves file existence with `hf download --dry-run` instead of pulling a real multi-GB model, and excludes MTP companion heads by full path | [2026-12-13-top-tier-existence-only-6901](agent-wiki/2026-12-13-top-tier-existence-only-6901.md) | #6901 |

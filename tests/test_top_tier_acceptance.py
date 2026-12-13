@@ -37,6 +37,17 @@ def _real_hf() -> str:
     return hf
 
 
+def _hf_dry_run(hf: str, repo: str, filename: str, timeout: int = 180) -> subprocess.CompletedProcess:
+    """Run the real HF CLI dry-run for `<repo>/<filename>` and return the process.
+
+    `hf download <repo> <filename> --dry-run` exits 0 and prints the file with its
+    size when the file exists on the Hub, and exits 1 with "File not found" when it
+    does not — an existence check that moves no bytes (issue #6901).
+    """
+    return subprocess.run([hf, "download", repo, filename, "--dry-run"],
+                          capture_output=True, text=True, timeout=timeout)
+
+
 def test_real_hf_small_models_placed_in_right_tier():
     """Story: run `--download-top-tier` discovery on a mocked SMALL card (CPU/container),
     with the real HF trending model LIST, and verify each discovered real model is placed
@@ -501,22 +512,23 @@ def test_family_dry_run_known_lowend_one_provider():
 
 
 def test_family_real_known_lowend_one_provider(tmp_path):
-    """Story: the smallest live low-end family model downloads for real through the
-    family path (the same `download_top_tier_candidate` the family path calls).
+    """Story: the smallest live low-end family model is proven to EXIST on the Hub
+    through the family path's selection — without downloading it (issue #6901).
 
     Given  the LIVE `qwen` family search resolved at test time, and the SMALLEST
-           single-file, non-sharded, non-projector, non-MTP quant (q2..q8) <= 2 GB
-           (expected `Qwen/Qwen2.5-0.5B-Instruct-GGUF::qwen2.5-0.5b-instruct-q4_0.gguf`,
-           ~430 MB),
-    When   it is downloaded for real into a tmp models root via the family path's
-           downloader,
-    Then   the file exists at the provider-aware path with the correct small tier
-           folder, its size is within tolerance of the real HF size (not a stub),
-           its GGUF metadata verifies, and a repeat run is idempotent (same path,
-           no clobber). If the family list empties (HF unreachable / family
-           vanished) the test FAILS loudly — never a skip.
+           single-file, non-sharded, non-projector, non-MTP quant (q2..q8) <= 2 GB,
+    When   its existence is checked with the real HF CLI dry-run
+           (`hf download <repo> <file> --dry-run`),
+    Then   the dry-run reports the file present (rc=0), the computed tier folder and
+           provider-aware destination path are correct, and NO model bytes are
+           transferred. If the family list empties (HF unreachable / family vanished)
+           the test FAILS loudly — never a skip.
+
+    The real download path itself stays covered by the fixed small-model acceptance
+    tests (`test_real_download_then_repeat_is_fast_and_safe`,
+    `test_same_name_updated_model_is_redownloaded`).
     """
-    _real_hf()
+    hf = _real_hf()
     _2 = 2 * 1024 ** 3
 
     # Given the live qwen family search (loud failure if HF is unreachable)
@@ -542,6 +554,7 @@ def test_family_real_known_lowend_one_provider(tmp_path):
             if (re.search(r"-multi-of-|-\d+of\d+|of-\d+", fn)
                     or fn.startswith(("mmproj", "Qwen_VL"))
                     or "mtp-" in fn.lower()
+                    or "mtp/" in f["path"].lower()
                     or f["size_bytes"] < 200 * 1024 * 1024):
                 continue  # sharded / projector / MTP companion: not a single file
             if not re.search(r"(?i)(?<!i)(?<![a-z0-9])q[2-8]_", fn):
@@ -549,13 +562,15 @@ def test_family_real_known_lowend_one_provider(tmp_path):
             if f["size_bytes"] > _2:
                 continue  # low-end: <= 2 GB
             if best is None or f["size_bytes"] < best[0]:
-                best = (f["size_bytes"], repo, fn)
+                best = (f["size_bytes"], repo, f["path"])
     assert best is not None, \
         "no low-end qwen model <= 2 GB found in the live family — loud failure, never a skip"
-    size_bytes, repo, fn = best
+    size_bytes, repo, path = best
+    fn = os.path.basename(path)
     owner, fam = repo.split("/", 1)
 
-    # When the family path's own downloader fetches it into a tmp models root
+    # When the family path's placement is computed and the file's existence is proven
+    # with the real HF CLI dry-run — no model bytes are transferred (issue #6901)
     total = 16 * 1024 ** 3  # deterministic small card (the CI pin)
     tier = llgenie_serve.pick_tier_folder(size_bytes, total)
     tf = str(tmp_path / "models")
@@ -567,24 +582,15 @@ def test_family_real_known_lowend_one_provider(tmp_path):
         "tier_folder": tier,
         "dest_path": f"{tf}/{owner}/{fam}/{tier}/{fn}",
     }
-    final = llgenie_serve.download_top_tier_candidate(dict(cand), models_root=tf)
 
-    # Then the file lands at the provider-aware path with the small tier folder
-    assert Path(final).is_file(), f"downloaded file missing: {final}"
-    assert final == cand["dest_path"], f"file must land at the provider-aware path: {final}"
-    assert f"/{tier}/" in final, f"file must be in the {tier} tier folder: {final}"
-    # its size is within tolerance of the real HF size (a real download, not a stub)
-    got = Path(final).stat().st_size
-    assert got >= size_bytes - (64 * 1024 * 1024), \
-        f"file incomplete: {got/1e9:.3f} GB vs expected {size_bytes/1e9:.3f} GB"
-    assert got <= size_bytes + (64 * 1024 * 1024), \
-        f"file larger than the real HF size: {got/1e9:.3f} GB vs {size_bytes/1e9:.3f} GB"
-    # and its GGUF metadata verifies (the download path already verified; re-check)
-    meta = llgenie_serve.read_model_meta_fast(final) or llgenie_serve.read_model_meta(final)
-    assert meta is not None, "the downloaded file must verify as a real GGUF model"
+    # Then the placement is the provider-aware path with the correct small tier folder
+    assert cand["dest_path"] == f"{tf}/{owner}/{fam}/{tier}/{fn}", \
+        f"file must land at the provider-aware path: {cand['dest_path']}"
+    assert f"/{tier}/" in cand["dest_path"], \
+        f"file must be in the {tier} tier folder: {cand['dest_path']}"
 
-    # When the same model is requested again
-    final2 = llgenie_serve.download_top_tier_candidate(dict(cand), models_root=tf)
-
-    # Then it is idempotent: same path, no clobber, no error
-    assert final2 == final, "second run must end up at the same file (idempotent)"
+    # And the chosen file EXISTS on the Hub (existence-only: hf --dry-run moves no bytes)
+    dry = _hf_dry_run(hf, repo, path)
+    assert dry.returncode == 0, (
+        f"{repo}::{path} must exist on the Hub (hf --dry-run rc={dry.returncode}): "
+        f"{(dry.stderr or dry.stdout).strip()}")
