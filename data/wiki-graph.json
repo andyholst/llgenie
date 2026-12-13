@@ -1,7 +1,7 @@
 {
-  "nodes": 1307,
-  "edges": 1539,
-  "linked_nodes": 1306,
+  "nodes": 1308,
+  "edges": 1541,
+  "linked_nodes": 1307,
   "orphans": 1,
   "orphan_notes": [
     "log"
@@ -26,7 +26,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2293,
+  "issues": 2295,
   "graph": [
     {
       "note": "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -483,6 +483,7 @@
       "note": "2026-10-16-agent-image-push-check",
       "out": [],
       "in": [
+        "2026-12-07-agent-image-pin-cadence",
         "index"
       ]
     },
@@ -8984,6 +8985,15 @@
       ]
     },
     {
+      "note": "2026-12-07-agent-image-pin-cadence",
+      "out": [
+        "2026-10-16-agent-image-push-check"
+      ],
+      "in": [
+        "index"
+      ]
+    },
+    {
       "note": "2026-12-07-agent-model-chain-collapse",
       "out": [
         "2026-11-19-hermes-model-chain-2929",
@@ -10573,6 +10583,7 @@
         "2026-12-06-wiki-index-render",
         "2026-12-06-wiki-schema-contract-6193",
         "2026-12-07-agent-image-installer-repin-6392",
+        "2026-12-07-agent-image-pin-cadence",
         "2026-12-07-agent-model-chain-collapse",
         "2026-12-07-auto-merge-record-cap-6355",
         "2026-12-07-chain-primary-hop-6380",
