@@ -1,8 +1,8 @@
 {
-  "nodes": 1310,
-  "edges": 235,
-  "linked_nodes": 167,
-  "orphans": 1143,
+  "nodes": 1311,
+  "edges": 236,
+  "linked_nodes": 169,
+  "orphans": 1142,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -19,7 +19,6 @@
     "2026-10-09-macos-parity-install",
     "2026-10-10-macos-install-pipeline-green",
     "2026-10-10-pick-vram-ram-matrix-tests",
-    "2026-10-11-engine-bump-install-kind",
     "2026-10-11-fix-cuda-nvidia-modeset",
     "2026-10-11-fix-engine-bump-pr-body",
     "2026-10-11-hf-token-actions-secret",
@@ -1148,7 +1147,7 @@
     "index",
     "log"
   ],
-  "components": 13,
+  "components": 14,
   "dangling": [],
   "references": [
     {
@@ -1170,6 +1169,13 @@
   ],
   "issues": 2297,
   "graph": [
+    {
+      "note": "2026-10-11-engine-bump-install-kind",
+      "out": [],
+      "in": [
+        "2026-12-07-llama.cpp-bump"
+      ]
+    },
     {
       "note": "2026-10-13-weekly-registry-sync",
       "out": [
@@ -2152,6 +2158,13 @@
       "out": [
         "2026-12-06-agent-model-chain-probe",
         "2026-12-07-fleet-docs-freshness-6217"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-07-llama.cpp-bump",
+      "out": [
+        "2026-10-11-engine-bump-install-kind"
       ],
       "in": []
     },
