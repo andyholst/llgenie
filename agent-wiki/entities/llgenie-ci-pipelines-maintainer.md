@@ -43,7 +43,6 @@ The make targets this lane's instruction files name that the Makefile defines:
 
 ## Sources
 
-- [index](../index.md)
 - [2026-12-07-soul-names-its-targets-6221](../2026-12-07-soul-names-its-targets-6221.md)
 - [2026-11-30-rebase-sweep-stale-behind-docs-3487](../2026-11-30-rebase-sweep-stale-behind-docs-3487.md)
 - [2026-11-30-architecture-registry-sync-refuse-contract-3483](../2026-11-30-architecture-registry-sync-refuse-contract-3483.md)
@@ -53,4 +52,5 @@ The make targets this lane's instruction files name that the Makefile defines:
 - [2026-11-29-ci-monitor-triage-3161](../2026-11-29-ci-monitor-triage-3161.md)
 - [2026-11-29-ci-monitor-pr3180-dirty-dispatch](../2026-11-29-ci-monitor-pr3180-dirty-dispatch.md)
 - [2026-11-29-acceptance-measured-head-3359](../2026-11-29-acceptance-measured-head-3359.md)
-- ... and 18 more records that mention this lane
+- [2026-11-23-ci-monitor-triage-3019](../2026-11-23-ci-monitor-triage-3019.md)
+- ... and 17 more records that mention this lane

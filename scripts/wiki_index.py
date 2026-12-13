@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Render the agent-wiki entry point: a topical index and a maintenance log (issue #6194).
+"""Render the wiki index on demand and keep the dynamic-reference stub honest (issues #6194, #6905).
 
-`agent-wiki/index.md` and `agent-wiki/log.md` are generated artifacts, never hand-written. The
-index answers "what does this corpus know, by topic"; the log records what the maintainer did.
-Karpathy's wiki pattern names exactly these two backbone files.
+`agent-wiki/index.md` is a small, stable stub — a dynamic reference that names the generator, the
+on-demand render path (`agent-wiki/.build/index.md`, gitignored) and the gate. It carries no page
+list, so adding a wiki record never dirties it and no PR has to carry a rendered index. The full
+index is a build artifact: one line per page, grouped by topic, each line carrying the note's date
+and the issues/PRs it references. `agent-wiki/log.md` is append-only maintenance history; only
+`wiki-log-append` writes a dated line to it.
 
-  make wiki-index-build        render both artifacts into the tree
+  make wiki-index-build        render the full index on demand into agent-wiki/.build/ (gitignored)
   make wiki-index-report       print the coverage census, always exit 0
-  make check-wiki-index        fail RED on a missing, stale or out-of-sync index
+  make check-wiki-index        fail RED on a corrupted stub or a render that misses a page
   make wiki-log-append EVENT=…  the only way a line reaches the log
 
-Stdlib only, no subprocess: the renderer reads the corpus and writes two files.
+Stdlib only, no subprocess: the renderer reads the corpus and writes the build artifact.
 """
 from __future__ import annotations
 
@@ -59,6 +62,22 @@ INDEX_HEADER = (
     "Do not hand-edit: `make check-wiki-index` reddens a committed index that does not match the "
     "render of the pages on disk. -->\n"
 )
+
+#: The committed `agent-wiki/index.md` content — the dynamic-reference stub (issue #6905). It is
+#: byte-compared by the gate and carries no census and no page list, so no corpus change can dirty
+#: it: the full index lives at `agent-wiki/.build/index.md`, rendered on demand.
+STUB = """# Agent wiki index
+
+<!-- Dynamic reference (issue #6905): this file is intentionally small and stable — a pointer, not
+the index. The full index is a build artifact rendered on demand from the notes in this directory:
+
+    make wiki-index-build    # renders agent-wiki/.build/index.md (gitignored)
+    make wiki-index-report   # prints the census and coverage defects
+
+`make check-wiki-index` verifies this stub is intact and that the render builds cleanly from the
+pages on disk (every page named, nothing gone linked); it never compares a committed render, so
+adding a note never dirties this file. Do not hand-edit the render; do not grow this file. -->
+"""
 LOG_HEADER = (
     "# Maintenance log\n\n"
     "<!-- Written only by `make wiki-log-append EVENT=<text>` (issue #6194). One dated line per "
@@ -166,24 +185,31 @@ def log_entries(root: Path = REPO) -> list[str]:
 
 
 def find_violations(root: Path = REPO) -> list[str]:
-    """What makes the index untrustworthy: missing, stale, or out of sync with the pages."""
+    """What makes the index untrustworthy under the dynamic-reference contract (issue #6905).
+
+    The committed `agent-wiki/index.md` is a stable stub, so there is no render to compare against
+    the corpus: the gate checks the stub is intact and that the on-demand render builds cleanly —
+    every page on disk named, nothing gone linked.
+    """
     index = root / "agent-wiki" / "index.md"
     log = root / "agent-wiki" / "log.md"
     problems = []
-    rendered = render_index(root)
     if not index.exists():
-        problems.append(f"index-missing: {index.relative_to(root)} does not exist")
-    elif index.read_text() != rendered:
-        problems.append("index-stale: the committed index does not match the render of the pages "
-                        "on disk — run `make wiki-index-build`")
-    listed = set(re.findall(r"\]\(([^)\s]+\.md)", index.read_text() if index.exists() else ""))
-    known = {p["path"] for p in pages(root)} | {p["path"] for p in _subdir_pages(root, ENTITY_DIR)} \
-            | {p["path"] for p in _subdir_pages(root, ARCHIVE_DIR)}
+        problems.append(f"stub-missing: {index.relative_to(root)} does not exist — restore the "
+                        "dynamic-reference stub from the STUB constant in scripts/wiki_index.py")
+    elif index.read_text() != STUB:
+        problems.append("stub-corrupted: agent-wiki/index.md is not the pinned dynamic-reference "
+                        "stub — restore it from the STUB constant in scripts/wiki_index.py")
+    known = ({p["path"] for p in pages(root)}
+             | {p["path"] for p in _subdir_pages(root, ENTITY_DIR)}
+             | {p["path"] for p in _subdir_pages(root, ARCHIVE_DIR)})
+    rendered = render_index(root)
+    listed = set(re.findall(r"\]\(([^)\s]+\.md)", rendered))
     for target in sorted(listed - known):
-        problems.append(f"index-dangling: the index links {target}, which is not on disk")
-    for page in sorted(known, key=lambda p: p):
+        problems.append(f"index-dangling: the render links {target}, which is not on disk")
+    for page in sorted(known):
         if page not in listed:
-            problems.append(f"index-unlisted: {page} exists and the index does not name it")
+            problems.append(f"index-unlisted: {page} exists and the render does not name it")
     if not log.exists():
         problems.append("log-missing: agent-wiki/log.md does not exist — run `make wiki-index-build`")
     elif not log_entries(root):
@@ -202,7 +228,7 @@ def report(root: Path = REPO) -> int:
         print(f"[wiki-index]   {topic}: {count}")
     problems = find_violations(root)
     print(f"[wiki-index] {len(problems)} defect(s): " + "; ".join(problems[:6]) if problems
-          else "[wiki-index] index matches the corpus")
+          else "[wiki-index] stub intact and the render builds cleanly from the corpus")
     return 0
 
 
@@ -213,23 +239,25 @@ def check(root: Path = REPO) -> int:
         for problem in problems:
             print(f"  - {problem}")
         return 1
-    print(f"[wiki-index] OK — {len(pages(root))} active page(s) all listed, "
+    print(f"[wiki-index] OK — stub intact, {len(pages(root))} active page(s) all rendered, "
           f"{len(log_entries(root))} log entry/entries")
     return 0
 
 
 def build(root: Path = REPO) -> int:
-    index = root / "agent-wiki" / "index.md"
+    """Render the full index to agent-wiki/.build/index.md (issue #6905).
+
+    The build never touches a tracked file: the committed stub stays byte-identical and the log
+    gains no per-render entry — `wiki-log-append` is the only sanctioned log path.
+    """
+    build_path = root / "agent-wiki" / ".build" / "index.md"
+    build_path.parent.mkdir(parents=True, exist_ok=True)
+    build_path.write_text(render_index(root))
     log = root / "agent-wiki" / "log.md"
-    index.write_text(render_index(root))
     if not log.exists():
         log.write_text(render_log_seed(root))
-    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with log.open("a") as handle:
-        handle.write(f"- {stamp} wiki-index-build: rendered index.md from "
-                     f"{len(pages(root))} page(s)\n")
-    print(f"[wiki-index] wrote {index.relative_to(root)} "
-          f"({len(pages(root))} page(s), {len(index.read_bytes())} bytes)")
+    print(f"[wiki-index] rendered agent-wiki/.build/index.md "
+          f"({len(pages(root))} page(s), {len(build_path.read_bytes())} bytes)")
     return 0
 
 

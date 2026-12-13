@@ -111,3 +111,6 @@ audit-out/
 # four lane heads each carried 71 such files, and `make lint` reddens on the JSON caches.
 .review-records/
 cache/acceptwave/
+
+# On-demand wiki index render (issue #6905) — a build artifact, never committed
+agent-wiki/.build/

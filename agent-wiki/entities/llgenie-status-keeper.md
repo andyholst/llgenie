@@ -30,7 +30,6 @@ The make targets this lane's instruction files name that the Makefile defines:
 
 ## Sources
 
-- [index](../index.md)
 - [2026-12-07-soul-names-its-targets-6221](../2026-12-07-soul-names-its-targets-6221.md)
 - [2026-11-27-agent-image-source-stale-2935](../2026-11-27-agent-image-source-stale-2935.md)
 - [2026-11-23-agent-image-runtime-proof-3015](../2026-11-23-agent-image-runtime-proof-3015.md)

@@ -34,10 +34,11 @@ from proc import ProcError, bounded_env, run_ok  # noqa: E402  the subprocess po
 
 #: The files no human edits and every rebase conflicts on. A conflict confined to this set resolves
 #: itself (base side + re-render); anything else is a real conflict a human or agent must resolve.
+#: `agent-wiki/index.md` and `agent-wiki/log.md` are NOT in the set: since issue #6905 the index is
+#: a stable dynamic-reference stub and the log only moves through `wiki-log-append`, so neither
+#: churns per lane and neither can conflict on a rebase.
 DERIVED_FILES: frozenset[str] = frozenset({
     "CHANGES.md",
-    "agent-wiki/index.md",
-    "agent-wiki/log.md",
     "data/wiki-graph.json",
     "data/wiki-graph-baseline.json",
 })

@@ -1,0 +1,1 @@
+| 2026-12-13 | the wiki index stops being a per-PR rendered artifact: `agent-wiki/index.md` is a stable dynamic-reference stub, `make wiki-index-build` renders on demand into a gitignored path, and `check-wiki-index` checks buildability instead of committed bytes | [2026-12-13-wiki-index-dynamic-reference-6905](agent-wiki/2026-12-13-wiki-index-dynamic-reference-6905.md) | #6905 |

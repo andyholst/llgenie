@@ -75,7 +75,7 @@ def test_render_stops_at_the_first_failure_and_never_continues():
 
 def test_a_derived_only_conflict_resolves_on_the_base_side_and_re_renders():
     """GIVEN conflicts confined to derived files, WHEN rebase runs, THEN they are resolved and rendered."""
-    conflicts = "data/wiki-graph.json\nagent-wiki/index.md\n"
+    conflicts = "data/wiki-graph.json\ndata/wiki-graph-baseline.json\n"
     rec = Recorder({
         ("git", "rebase", "origin/main"): Fake(returncode=1),
         ("git", "diff", "--name-only", "--diff-filter=U"): Fake(stdout=conflicts),
@@ -84,7 +84,7 @@ def test_a_derived_only_conflict_resolves_on_the_base_side_and_re_renders():
     rc = lane_derived.rebase(runner=rec, branch="feat/x")
     assert rc == 0
     assert rec.ran("git", "checkout", "--ours", "--", "data/wiki-graph.json")
-    assert rec.ran("git", "checkout", "--ours", "--", "agent-wiki/index.md")
+    assert rec.ran("git", "checkout", "--ours", "--", "data/wiki-graph-baseline.json")
     assert rec.ran("git", "rebase", "--continue")
     assert rec.ran("make", "-s", "wiki-graph"), "the derived files are re-rendered, not left guessed"
 
@@ -151,11 +151,18 @@ def test_setup_attaches_an_existing_branch_when_the_cut_fails():
 
 
 def test_the_derived_set_names_exactly_the_rendered_files():
-    """GIVEN the derived set, WHEN it is read, THEN it covers every artifact the renders write."""
+    """GIVEN the derived set, WHEN it is read, THEN it covers every churn-prone rendered artifact.
+
+    Since issue #6905 `agent-wiki/index.md` is a stable dynamic-reference stub and `agent-wiki/log.md`
+    only moves through `wiki-log-append`: neither churns per lane, so neither belongs in the
+    conflict-derived set.
+    """
     assert lane_derived.DERIVED_FILES >= {
-        "CHANGES.md", "agent-wiki/index.md", "agent-wiki/log.md",
+        "CHANGES.md",
         "data/wiki-graph.json", "data/wiki-graph-baseline.json",
     }
+    assert "agent-wiki/index.md" not in lane_derived.DERIVED_FILES
+    assert "agent-wiki/log.md" not in lane_derived.DERIVED_FILES
 
 
 def test_rebase_continue_never_opens_an_editor():
@@ -200,14 +207,15 @@ def test_the_resolution_is_exhaustive_not_one_detected_set():
     """GIVEN a rebase whose --continue surfaces a further derived set, WHEN it runs, THEN the
     unmerged list is re-read and every derived path is resolved before the rebase completes (#6592).
 
-    Measured on PR #6499: the rebase left agent-wiki/index.md, data/wiki-graph-baseline.json and
-    data/wiki-graph.json unmerged at once and printed a bare '[rebase] FAILED: ... did not finish'.
+    Measured on PR #6499: the rebase left data/wiki-graph-baseline.json and data/wiki-graph.json
+    unmerged at once and printed a bare '[rebase] FAILED: ... did not finish'. (agent-wiki/index.md
+    was in the measured set too, but since issue #6905 it is a stable stub and no longer derived.)
     """
     seq = Sequenced({
         ("git", "rebase", "origin/main"): [Fake(returncode=1)],
-        # first pass: three derived files unmerged at once
+        # first pass: two derived files unmerged at once
         ("git", "diff", "--name-only", "--diff-filter=U"): [
-            Fake(stdout="agent-wiki/index.md\ndata/wiki-graph-baseline.json\ndata/wiki-graph.json\n"),
+            Fake(stdout="data/wiki-graph-baseline.json\ndata/wiki-graph.json\n"),
             Fake(stdout=""),  # second pass: nothing unmerged
         ],
         # --continue fails the first pass (further set waiting), succeeds the second
@@ -215,11 +223,28 @@ def test_the_resolution_is_exhaustive_not_one_detected_set():
     })
     rc = lane_derived.rebase(runner=seq, branch="feat/x")
     assert rc == 0, "the exhaustive loop must finish the rebase, not stop at one detected set"
-    for path in ("agent-wiki/index.md", "data/wiki-graph-baseline.json", "data/wiki-graph.json"):
+    for path in ("data/wiki-graph-baseline.json", "data/wiki-graph.json"):
         assert seq.ran("git", "checkout", "--ours", "--", path), f"{path} was never resolved"
     # the unmerged list was re-read (two passes), proving the loop, not a single continue
     diff_calls = [c for c in seq.calls if c == ("git", "diff", "--name-only", "--diff-filter=U")]
     assert len(diff_calls) >= 2, "the loop must re-read the unmerged list after the first pass"
+
+
+def test_an_index_stub_conflict_is_named_and_never_resolved():
+    """GIVEN a conflict on agent-wiki/index.md, WHEN rebase runs, THEN it is a real conflict (#6905).
+
+    The index is a stable stub now, so a branch still carrying an old rendered index conflicts with
+    main's stub; that conflict names the path and is resolved by hand (taking main's stub side),
+    never auto-taken on the base side.
+    """
+    rec = Recorder({
+        ("git", "rebase", "origin/main"): Fake(returncode=1),
+        ("git", "diff", "--name-only", "--diff-filter=U"): Fake(stdout="agent-wiki/index.md\n"),
+    })
+    rc = lane_derived.rebase(runner=rec, branch="feat/x")
+    assert rc == 2
+    assert not rec.ran("git", "checkout", "--ours", "--", "agent-wiki/index.md")
+    assert not rec.ran("git", "rebase", "--continue"), "the tree is left as the rebase stopped it"
 
 
 def test_a_non_derived_conflict_names_the_path_and_carries_git_reason():
