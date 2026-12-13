@@ -1,7 +1,7 @@
 {
-  "nodes": 1301,
-  "edges": 1525,
-  "linked_nodes": 1300,
+  "nodes": 1302,
+  "edges": 1527,
+  "linked_nodes": 1301,
   "orphans": 1,
   "orphan_notes": [
     "log"
@@ -26,7 +26,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2281,
+  "issues": 2284,
   "graph": [
     {
       "note": "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -8528,6 +8528,7 @@
       "note": "2026-12-04-zero-job-zombie-holder-5889",
       "out": [],
       "in": [
+        "2026-12-08-zombie-retirement-batch-6547",
         "index"
       ]
     },
@@ -9160,6 +9161,15 @@
         "2026-10-21-unit-gate-hermetic",
         "2026-10-25-engine-build-dispatch",
         "2026-10-31-no-skip-guard-one-contract"
+      ],
+      "in": [
+        "index"
+      ]
+    },
+    {
+      "note": "2026-12-08-zombie-retirement-batch-6547",
+      "out": [
+        "2026-12-04-zero-job-zombie-holder-5889"
       ],
       "in": [
         "index"
@@ -10530,6 +10540,7 @@
         "2026-12-08-main-ruleset-context-shape-6505",
         "2026-12-08-scanner-publish-credential-5006",
         "2026-12-08-test-tier-contract-6569",
+        "2026-12-08-zombie-retirement-batch-6547",
         "2026-12-09-bump-pin-exception-6544",
         "2026-12-09-engine-bump-pin-hold-6546",
         "2026-12-09-ghcr-publish-credential-6564",
