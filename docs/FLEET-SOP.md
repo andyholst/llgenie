@@ -1,6 +1,6 @@
 # The llgenie fleet: standard operating procedure
 
-Measured 2026-12-13 against `origin/main` `47a9c4848c127e4184f8a3bdab1c135dc47788a9`.
+Measured 2026-12-13 against `origin/main` `37a22ea543b2a7ce62a365cdb4f2b620e2e2cf6c`.
 <!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=538 -->
 
 `make check-fleet-sop` re-reads this document against the tree: a lane in `agents/manifest.json` with no row here, a

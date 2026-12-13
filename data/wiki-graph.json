@@ -1,8 +1,8 @@
 {
-  "nodes": 1313,
+  "nodes": 1314,
   "edges": 236,
   "linked_nodes": 169,
-  "orphans": 1144,
+  "orphans": 1145,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1135,6 +1135,7 @@
     "2026-12-07-auto-merge-record-cap-6355",
     "2026-12-07-chain-primary-hop-6380",
     "2026-12-07-engine-bump-frontmatter-ownership-6501",
+    "2026-12-07-strata-bump",
     "2026-12-07-surogate-bump",
     "2026-12-08-auto-merge-comment-shape-6510",
     "2026-12-08-base-line-malformed-stamp-6508",
