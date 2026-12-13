@@ -116,6 +116,8 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make check-gh-json-fields") + 1, "make check-gate-tiers")  # added by issue #6575 (the PR/main gate tier guard)
     expected.insert(expected.index("make check-lane-scope") + 1, "make issue-producer-survey-report")  # issue 6549 the issue-producer-survey-report step
     expected.insert(expected.index("make issue-producer-survey-report") + 1, "make check-issue-producer-survey")  # issue 6549 the check-issue-producer-survey step
+    expected.insert(expected.index("make check-issue-producer-survey") + 1, "make error-ledger-report")  # added by issue #6551 (the recurring-mistake ledger)
+    expected.insert(expected.index("make error-ledger-report") + 1, "make check-error-ledger")  # added by issue #6551 (the ledger guards)
     assert list(ci_unit.MAKE_SEQUENCE) == expected
 
 
@@ -125,9 +127,9 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     # Then they are the 51 base gates in execution order plus the #2701, #515, #2923, #3444,
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6186, #6217,
     # #6563, #6549, #6575 additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup
-    # gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair and the
-    # #6575 gate-tier guard, gate-classification-usable
-    assert len(targets) == 87
+    # gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair, the #6575
+    # gate-tier guard and the #6551 error-ledger pair, gate-classification-usable
+    assert len(targets) == 89
     assert targets[0] == "test-unit"
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
                  "check-engine-capabilities", "check-engine-docs", "check-docs",
@@ -177,7 +179,7 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     # wiki-lookup gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair
     # and the #6575 gate-tier guard) are printed, none executed
     assert rc == 0
-    assert len(out) == 87
+    assert len(out) == 89
     # And the distro-refresh check sits directly after the base pins it supplements
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
     # And the stamp sits between the census it reads and the gate that judges it (issue #6362)

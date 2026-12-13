@@ -40,6 +40,7 @@ SPEC_GATES = (
     "check-docs",
     "check-file-hygiene",
     "check-pr-hygiene",
+    "check-error-ledger",
     "openspec-tasks-check",
 )
 WF = REPO / ".github" / "workflows" / "issue-bot.yml"

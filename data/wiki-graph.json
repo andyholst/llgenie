@@ -1,8 +1,8 @@
 {
-  "nodes": 1312,
+  "nodes": 1313,
   "edges": 236,
   "linked_nodes": 169,
-  "orphans": 1143,
+  "orphans": 1144,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1140,6 +1140,7 @@
     "2026-12-08-base-line-malformed-stamp-6508",
     "2026-12-08-census-prose-renderer-6554",
     "2026-12-08-conflict-marker-indent-scan-6512",
+    "2026-12-08-error-ledger-6551",
     "2026-12-09-bump-pin-exception-6544",
     "2026-12-09-engine-bump-pin-hold-6546",
     "2026-12-09-ghcr-publish-credential-6564",
@@ -1168,7 +1169,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2297,
+  "issues": 2299,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",

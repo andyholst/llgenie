@@ -81,6 +81,11 @@ The fence above is the text every lane copies; these are the parts that take a d
   `make wiki-maintain`, `make wiki-schema-report` / `make check-wiki-schema` / `make wiki-schema-baseline`,
   `make wiki-links-report`, and `make check-wiki-graph` - a note that trips a gate is fixed before the push.
 - **The instruction corpus is gated the same way (issue #6357).** `make check-agents-budget` measures `AGENTS.md`, every `agents/<p>/SOUL.md` and every `agents/<p>/skills/*/SKILL.md` against its ceiling and the row recorded in `data/agents-budget-baseline.json`; a shrink is re-recorded in the same PR with `make agents-budget-baseline`, and `make sync-agent-profile PROFILE=<p> CHECK=1` then reads the shorter tree copy as a reviewed compression rather than a truncation.
+- **Recurring mistakes are data, not folklore (issue #6551).** `data/error-ledger.json` records every
+  refactoring mistake the repository has made, with the gate that caught it and the guard that prevents
+  it. `make error-ledger-report` prints the ledger and never fails; `make check-error-ledger` fails on a
+  row missing a field, an unknown status, a guard that is not a make target, or an open row past the
+  14-day grace window — and it is in `FAST_GATES`, so a lane cannot push with a mistake unresolved.
 
 ## The fleet lanes have compiled wiki records (issue #6215)
 

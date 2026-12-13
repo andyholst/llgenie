@@ -99,6 +99,8 @@ MAKE_SEQUENCE: tuple[str, ...] = (
     "make check-lane-scope",  # added by issue #6563 (a lane must not commit its own scratch)
     "make issue-producer-survey-report",  # added by issue #6549 (the producer cardinality survey; prints, never fails)
     "make check-issue-producer-survey",  # added by issue #6549 (the per-event storm gate)
+    "make error-ledger-report",  # added by issue #6551 (the recurring-mistake ledger; prints, never fails)
+    "make check-error-ledger",  # added by issue #6551 (the ledger is complete and its guards exist)
     "make check-dispatch-forms",
     "make check-pr-hygiene",
     "make check-report-hygiene",

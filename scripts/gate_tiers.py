@@ -68,6 +68,8 @@ PR_LOCAL: tuple[str, ...] = (
     "check-issue-bodies",
     "issue-producer-survey-report",
     "check-issue-producer-survey",
+    "error-ledger-report",  # issue #6551: prints data/error-ledger.json, lane-local data
+    "check-error-ledger",   # issue #6551: the ledger guard, same lane-local file
     "check-agent-access",
     "check-pr-authors",
     "check-pr-closing",
