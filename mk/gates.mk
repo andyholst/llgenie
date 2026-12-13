@@ -169,7 +169,14 @@ check-fleet-docs-freshness: ## CI: fail when a fleet document carries no measure
 fleet-docs-stamp: ## CI: stamp every fleet document's `Measured <date> against <ref> <sha>` line and its `<!-- fleet-measure: ... -->` claims from the tree, the repair step when make check-fleet-docs-freshness names a stale count (issue #6362)
 	python3 scripts/fleet_docs_freshness.py stamp
 
+issue-producer-survey-report: ## Print each issue producer's dedupe shape - per-event or per-class - so a scan that files one issue per event is visible before it becomes a storm (issue #6549)
+	python3 scripts/issue_producer_survey.py report
+
+check-issue-producer-survey: ## CI: fail RED when a producer files one issue per event without routing its rows through the shared umbrella in scripts/issue_batch.py (issue #6549)
+	python3 scripts/issue_producer_survey.py check
+
 .PHONY: fleet-docs-freshness-report check-fleet-docs-freshness fleet-docs-stamp
+.PHONY: issue-producer-survey-report check-issue-producer-survey
 
 lane-scope-report: ## print the files a branch adds against its base and name the ones outside its scope (agent scratch: `.review-records/`, `cache/`, a root-level `.py`) without failing (issue #6563)
 	python3 scripts/check_lane_scope.py report
