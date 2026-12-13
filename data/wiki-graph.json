@@ -1,8 +1,8 @@
 {
-  "nodes": 1309,
-  "edges": 234,
+  "nodes": 1310,
+  "edges": 235,
   "linked_nodes": 167,
-  "orphans": 1142,
+  "orphans": 1143,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -638,6 +638,7 @@
     "2026-11-08-ci-verdict-unjudged-red-blocker-2237",
     "2026-11-08-committed-set-pin-validity",
     "2026-11-08-dirty-watch-gh-path-and-versioning",
+    "2026-11-08-docs-lane-fold-live-drift-2132",
     "2026-11-08-engine-audit-2294",
     "2026-11-08-engine-build-dispatch-and-live-log",
     "2026-11-08-engine-build-local-build-driver",
@@ -1167,7 +1168,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2296,
+  "issues": 2297,
   "graph": [
     {
       "note": "2026-10-13-weekly-registry-sync",
@@ -1428,13 +1429,6 @@
       "in": [
         "llgenie-engine-improver",
         "llgenie-tester"
-      ]
-    },
-    {
-      "note": "2026-11-08-docs-lane-fold-live-drift-2132",
-      "out": [],
-      "in": [
-        "llgenie-documentation-maintainer"
       ]
     },
     {
@@ -2129,6 +2123,15 @@
       "in": []
     },
     {
+      "note": "2026-12-07-docs-profile-live-fold-6371",
+      "out": [
+        "llgenie-documentation-maintainer"
+      ],
+      "in": [
+        "llgenie-documentation-maintainer"
+      ]
+    },
+    {
       "note": "2026-12-07-engine-cell-headroom-6341",
       "out": [
         "2026-10-17-card-aware-engine-rank",
@@ -2396,7 +2399,6 @@
     {
       "note": "llgenie-documentation-maintainer",
       "out": [
-        "2026-11-08-docs-lane-fold-live-drift-2132",
         "2026-11-08-refuse-unrunnable-task-shape-2123",
         "2026-11-09-docs-maintainer-2171-remaining-drift-fold",
         "2026-11-14-supply-vs-starvation-verdict-2655",
@@ -2404,6 +2406,7 @@
         "2026-11-17-docs-audit-tracker-1645",
         "2026-11-27-architecture-cron-table-3091",
         "2026-11-29-arch-sync-direction-fold-3280",
+        "2026-12-07-docs-profile-live-fold-6371",
         "2026-12-07-soul-names-its-targets-6221",
         "2026-12-07-trend-matrix-repin-6383",
         "llgenie-issse-implementer",
@@ -2412,6 +2415,7 @@
         "llgenie-pr-reviever"
       ],
       "in": [
+        "2026-12-07-docs-profile-live-fold-6371",
         "2026-12-07-trend-matrix-repin-6383",
         "llgenie-architect",
         "llgenie-issse-implementer",

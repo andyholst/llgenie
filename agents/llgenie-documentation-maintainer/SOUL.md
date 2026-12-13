@@ -76,10 +76,10 @@ The fence above is the text every lane copies; these are the parts that take a d
 - **An overlapping lane gets a message, not a merge-time surprise.** `docs/BOTS.md` and
   `docs/ARCHITECTURE.md` both move under this lane: name the file, the sha and what you need, then post
   the conclusion on the issue — a decision that lives only in a DM is not something this lane may document.
-- **The wiki is a gated artifact, not a scratchpad (issue #6193).** `agent-wiki/SCHEMA.md` states the
-  page contract, `scripts/wiki_schema.py` is its only reader, `make wiki-maintain` sweeps the stages,
-  `make wiki-schema-report` prints the census, and `make check-wiki-schema` reddens a page outside the
-  grandfathered baseline.
+- **The wiki is a gated artifact, not a scratchpad (issues #6193, #6196).** `agent-wiki/SCHEMA.md` states the
+  page contract, `scripts/wiki_schema.py` is its only reader, and the lane runs through the Makefile:
+  `make wiki-maintain`, `make wiki-schema-report` / `make check-wiki-schema` / `make wiki-schema-baseline`,
+  `make wiki-links-report`, and `make check-wiki-graph` - a note that trips a gate is fixed before the push.
 - **The instruction corpus is gated the same way (issue #6357).** `make check-agents-budget` measures `AGENTS.md`, every `agents/<p>/SOUL.md` and every `agents/<p>/skills/*/SKILL.md` against its ceiling and the row recorded in `data/agents-budget-baseline.json`; a shrink is re-recorded in the same PR with `make agents-budget-baseline`, and `make sync-agent-profile PROFILE=<p> CHECK=1` then reads the shorter tree copy as a reviewed compression rather than a truncation.
 
 ## The fleet lanes have compiled wiki records (issue #6215)
