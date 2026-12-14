@@ -1,7 +1,7 @@
 # The llgenie fleet: standard operating procedure
 
-Measured 2026-12-13 against `origin/main` `37a22ea543b2a7ce62a365cdb4f2b620e2e2cf6c`.
-<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=538 -->
+Measured 2026-12-14 against `origin/main` `de43d28c28851ac08fe0954bb3a73cb3f116cfeb`.
+<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=540 -->
 
 `make check-fleet-sop` re-reads this document against the tree: a lane in `agents/manifest.json` with no row here, a
 `make <target>` the Makefile does not define, a link to a file that is not there, or a reference
@@ -66,7 +66,7 @@ no longer matches the lanes' own instructions.
 | `llgenie-issse-implementer` | `make agent-access-report`, `make changes-index`, `make check-agent-access`, `make check-docs` (+11 more) | one ready-for-review PR closing one issue | merge, arm, or take a second lane at once | `llgenie-planner` |
 | `llgenie-architect` | `make check-agent-profiles`, `make check-dispatch-forms`, `make check-docs`, `make ci-unit` (+3 more) | refactor and design issues | implement or merge | `llgenie-planner` |
 | `llgenie-security` | `make bot-preflight`, `make check-agent-profiles`, `make check-docs`, `make check-security-scan` (+8 more) | tagged finding issues | implement fixes or weaken a scan gate | `llgenie-planner` |
-| `llgenie-documentation-maintainer` | `make agent-profiles-report`, `make agents-budget-baseline`, `make agents-budget-report`, `make chain-probe-report` (+35 more) | doc edits, index rows, wiki pages | change scripts, tests or workflows | `llgenie-planner` |
+| `llgenie-documentation-maintainer` | `make agent-profiles-report`, `make agents-audit`, `make agents-budget-baseline`, `make agents-budget-report` (+37 more) | doc edits, index rows, wiki pages | change scripts, tests or workflows | `llgenie-planner` |
 | `llgenie-ci-pipelines-maintainer` | `make agent-image-installer-sha`, `make changes-index`, `make check-docs`, `make check-holds` (+12 more) | red-finding comments, pipeline fix PRs | merge, rebase another lane's branch, or weaken a gate | `llgenie-planner` |
 | `llgenie-pr-reviever` | `make changes-index`, `make check-docs`, `make check-pr-acceptance`, `make ci-unit` (+2 more) | review comments with evidence | implement, approve or merge | `llgenie-planner` |
 | `llgenie-tester` | `make check-docs`, `make check-pr-acceptance`, `make check-report-hygiene`, `make check-test-tiers` (+4 more) | test-evidence comments | take another lane's fix, or merge | `llgenie-planner` |

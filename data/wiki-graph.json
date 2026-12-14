@@ -1,7 +1,7 @@
 {
-  "nodes": 1314,
-  "edges": 236,
-  "linked_nodes": 169,
+  "nodes": 1315,
+  "edges": 238,
+  "linked_nodes": 170,
   "orphans": 1145,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -2034,6 +2034,7 @@
         "2026-12-06-wiki-schema-contract-6193"
       ],
       "in": [
+        "2026-12-07-loop-gate-split-6204",
         "2026-12-07-sync-guard-ratchet-authority-6357"
       ]
     },
@@ -2103,6 +2104,7 @@
       "in": [
         "2026-12-06-agents-budget-6205",
         "2026-12-06-fleet-map-gate",
+        "2026-12-07-loop-gate-split-6204",
         "2026-12-07-pr-body-wiki-line-6378"
       ]
     },
@@ -2168,6 +2170,14 @@
       "note": "2026-12-07-llama.cpp-bump",
       "out": [
         "2026-10-11-engine-bump-install-kind"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-07-loop-gate-split-6204",
+      "out": [
+        "2026-12-06-agents-budget-6205",
+        "2026-12-06-wiki-schema-contract-6193"
       ],
       "in": []
     },

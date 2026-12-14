@@ -140,6 +140,8 @@ AMBIENT: dict[str, str] = {
     "check-agent-model": "the model pin is a fleet-wide identity check",
     "agents-budget-report": "the instruction-corpus census measures every instruction file (#6205)",
     "check-agents-budget": "the corpus budget and its grandfathered baseline (#6205)",
+    "agents-audit": "the root-file and rule-link census measures the split targets (#6204)",
+    "check-agents-audit": "root sections stay short and the rule links resolve (#6204)",
     "check-skill-code-parity": "the skill/code parity scan walks the whole agents tree",
     "check-portal-tags": "the identity tag set is a fleet-wide shape check (#6240)",
     "portal-tags-report": "the same census, printed (#6240)",
