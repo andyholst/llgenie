@@ -1,7 +1,7 @@
 # Bots, CI and verification
 
-Measured 2026-12-14 against `origin/main` `95d3125350bf9259df5d696c2306430851232477`.
-<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=541 -->
+Measured 2026-12-14 against `origin/main` `671ff382c38eac48f03f63b3cdeb4fba225e5f69`.
+<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=543 -->
 
 
 How llgenie's automation works: which bot does what, how a leg runs (Hermes project skills),
@@ -417,6 +417,7 @@ ends non-success instead of reporting a fix.
 | `make check-claim-reader` | CI: fail when a LIVE file re-opens the run-liveness read outside scripts/bot_claims.py (the claim protocol is ONE reader; issues #799) |
 | `make check-dispatch-forms` | CI: fail when a dispatchable workflow does not state the work it will do: name, documented dispatch inputs, header block, and the docs/BOTS.md table |
 | `make check-docs` | CI: fail when a user-facing (## help) make target is undocumented, a recorded exception is stale, an agent-wiki/ note references no issue or has no index row in docs/changes.d/, or README.md carries change history (issues #257, #678, #934) |
+| `make check-docs-links` | CI: fail when a document under docs/ is unreachable from docs/ARCHITECTURE.md or a markdown link in a document resolves to a file the repository does not have (issue #6214) |
 | `make check-engine-headroom` | CI: fail when a producer cell declares no base image, so its headroom cannot be derived (issue #6341) |
 | `make check-engine-skill-gap` | CI: fail when a registry engine has no skill and no dated decision in data/unsupported-engines.json, or when data/engine-skill-gap.json is stale |
 | `make check-error-ledger` | CI: fail when a ledger row is missing a field, carries a status outside {resolved, open}, names a guard that is not a make target, is open past the grace window, or is absent from agent-wiki/2026-12-08-error-ledger-6551.md (issue #6551) |
@@ -459,6 +460,7 @@ ends non-success instead of reporting a fix.
 | `make ci-unit` | CI job unit: hermetic unit tests + registry / skill / Strata / engine-param / quant-catalog checks; GATE_TIER=pr runs the PR-local gates plus the ambient gates the diff touches (issue #6575) |
 | `make ci-wait-engine-images` | Host/consumer helper (issue #169): wait until every image `make install` pulls for ARCH is published; names and fails on a tag that never appears. No longer a CI gate: ci-install is product-only and the engine-build producer installs the just-published image directly (#1027). macOS pulls no engine image (issue #120). |
 | `make dispatch-forms-report` | Print the dispatch table in docs/BOTS.md (generated from the workflow files; paste it between the dispatch-forms markers) |
+| `make docs-links-report` | Print the docs/ link graph: every reference document, its inbound and outbound links, and every document unreachable from docs/ARCHITECTURE.md (issue #6214; a report prints and never blocks a merge) |
 | `make docs-report` | Show every user-facing make target as documented / missing / a recorded exception, and each agent-wiki/ note's issue references + its docs/changes.d/ index row |
 | `make engine-build-pr-trigger` | CI: dispatch engine-build push=true per repinned CELL (engine=<id> arch=<variant>) THIS change repins and await each verdict — the "will" arm of the pin-bump gate (issue #1633; cell granularity #2590; PR_BASE/BASE resolves the base; HEAD names the live head so dispatches queued for a superseded head are expired first, issue #5053; a cell whose producer is already queued at that head is awaited, never re-dispatched, issue #5060; a run whose own head is no longer the branch head dispatches nothing, issue #5060; no cell repinned => green, hermetic, nothing dispatched; --dry prints the plan) |
 | `make engine-bump` | Issue #107: pin ENGINE to its latest upstream commit + derive + apply + regen (no push) |
@@ -3411,6 +3413,13 @@ README's matching section and update the `agent-wiki/` entry in the same commit,
 the PR is ready. `make check-docs` catches a target the README never learned about;
 the reviewer reads the rest. `make docs-report` shows the whole picture (documented,
 missing, recorded exceptions, and each work record's references).
+
+The same honesty applies to the reference pages themselves: `make docs-links-report`
+prints the docs/ link graph — every reference document, its inbound and outbound
+links, and every page unreachable from `docs/ARCHITECTURE.md` — and exits 0;
+`make check-docs-links` fails RED when a document under docs/ is unreachable from
+the map or a markdown link resolves to a file the repository does not have
+(issue #6214). Both run in `ci-unit`.
 
 3. **An `agents/<profile>/` behavioural change ships its note and fragment in the same
    PR — a first-class deliverable, not a CI rediscovery.** Any commit that edits

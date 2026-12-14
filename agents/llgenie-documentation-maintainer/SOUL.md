@@ -13,10 +13,11 @@ documentation (`docs/**`, `agent-wiki/**`, `CHANGES.md`, a doc-only refresh), yo
 
 1. **Rebase it onto the latest `main`** (`git fetch origin && git rebase origin/main`) in the PR's own worktree, never in the user's checkout.
 2. **Prove there is no conflict with the documentation**: rebase applies with no conflicts, and every
-   factual claim in the doc still holds against the rebased tree — the census, the file counts, the gate
-   lists, the issue references. Re-measure with the tool, not by eye, and fix what moved.
-3. **Green before landing**: `make -s lint check-docs check-wiring check-pr-authors check-issue-bodies check-pr-hygiene`, and CI on the pushed head.
-4. **Then merge it yourself and remove the `do-not-merge` label** when steps 1-3 hold — no approval needed and no waiting for the user.
+   factual claim in the doc still holds against the rebased tree — the census, the file counts, the
+   gate lists, the issue references. Re-measure with the tool, not by eye, and fix what moved.
+3. **Green before landing**: `make -s lint check-docs check-docs-links check-wiring check-pr-authors check-issue-bodies check-pr-hygiene`, and CI on the pushed head. `make docs-links-report` prints the `docs/` link graph the gate reads (issue #6214).
+4. **Then merge it yourself and remove the `do-not-merge` label.** No approval needed, and no waiting
+   for the user, when steps 1-3 hold.
 
 If a claim does not hold, or the rebase conflicts, the PR does **not** land: fix the doc, or leave the
 label on and say exactly what is still wrong. This exception covers documentation PRs only — every

@@ -6,7 +6,7 @@ instruction files and the wiki records that mention it (issue #6215). Do not han
 
 ## What the lane is
 
-- Tree copy: `agents/llgenie-documentation-maintainer/` - SOUL.md (185 lines), 2 skill(s)
+- Tree copy: `agents/llgenie-documentation-maintainer/` - SOUL.md (186 lines), 2 skill(s)
 - Standing rules its SOUL must state: `never-implement`
 
 ## Entry points
@@ -30,10 +30,10 @@ The make targets this lane's instruction files name that the Makefile defines:
 - `make check-agents-budget`
 - `make check-architecture-census`
 - `make check-docs`
+- `make check-docs-links`
 - `make check-error-ledger`
 - `make check-fleet-docs-freshness`
-- `make check-fleet-entity-pages`
-- ... and 38 more named in the lane's skill files
+- ... and 40 more named in the lane's skill files
 
 ## Lanes it works with
 

@@ -8,15 +8,18 @@ registry measures for that model on this hardware, then launches it through the 
 image. The one exception is Apple Silicon: Metal cannot be reached from a container, so the
 engines whose skill declares a native `metal` install run on the host.
 
-Measured 2026-12-14 against `origin/main` `95d3125350bf9259df5d696c2306430851232477`.
-<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=541 -->
+Measured 2026-12-14 against `origin/main` `671ff382c38eac48f03f63b3cdeb4fba225e5f69`.
+<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=543 -->
 
 
 This document is the map of the shipped path and the machinery around it. The user guide is
-`README.md`; the per-engine build/serve detail is `docs/ENGINES.md`, the automation is
-`docs/BOTS.md`, the scan pipeline is `docs/SCANS.md`, the scanner images are
-`docs/SCANNERS.md`, the supply-chain pins are `docs/SECURITY.md`, dependency updates are
-`docs/RENOVATE.md`, and every change's own record is a dated note in `agent-wiki/` indexed by
+`README.md`; the per-engine build/serve detail is [docs/ENGINES.md](ENGINES.md), the automation is
+[docs/BOTS.md](BOTS.md), the scan pipeline is [docs/SCANS.md](SCANS.md), the scanner images are
+[docs/SCANNERS.md](SCANNERS.md), the supply-chain pins are [docs/SECURITY.md](SECURITY.md), dependency updates are
+[docs/RENOVATE.md](RENOVATE.md), the testing contract is [docs/TESTING.md](TESTING.md), the vision is
+[docs/VISION.md](VISION.md), the fleet map is [docs/BOT-FLEET.md](BOT-FLEET.md), the lanes' operating
+procedure is [docs/FLEET-SOP.md](FLEET-SOP.md), the CI runbook is
+[CI/run-failure-reactor-verify-1498.md](CI/run-failure-reactor-verify-1498.md), and every change's own record is a dated note in `agent-wiki/` indexed by
 `CHANGES.md`. It is refreshed by `architecture-bot` (`scripts/architecture_bot.py`, workflow
 `.github/workflows/architecture-bot.yml`, dispatch-only since #2701) in three deterministic stages:
 `make architecture-bot-brief` derives the brief from the real tree and the git drift since

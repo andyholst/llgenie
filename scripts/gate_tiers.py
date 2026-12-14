@@ -58,6 +58,7 @@ PR_LOCAL: tuple[str, ...] = (
     "check-test-tiers",
     "check-secret-output",
     "check-docs",
+    "check-docs-links",
     "check-file-hygiene",
     "check-conflict-markers",
     "check-pr-hygiene",
