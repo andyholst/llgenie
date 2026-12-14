@@ -1,7 +1,7 @@
 {
-  "nodes": 1315,
-  "edges": 238,
-  "linked_nodes": 170,
+  "nodes": 1316,
+  "edges": 242,
+  "linked_nodes": 171,
   "orphans": 1145,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -1170,7 +1170,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2299,
+  "issues": 2300,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -1683,7 +1683,8 @@
         "2026-12-06-wiki-graph-nodes-and-gate"
       ],
       "in": [
-        "2026-12-06-wiki-graph-nodes-and-gate"
+        "2026-12-06-wiki-graph-nodes-and-gate",
+        "2026-12-07-wiki-link-density-6196"
       ]
     },
     {
@@ -2087,6 +2088,7 @@
         "2026-11-05-docs-maintainer-change-note-locate-by-issue",
         "2026-11-20-orphan-commit-guard-442",
         "2026-12-07-pr-body-wiki-line-6378",
+        "2026-12-07-wiki-link-density-6196",
         "2026-12-09-ci-gate-tiers-6575",
         "2026-12-09-lane-derived-artifacts-6589"
       ]
@@ -2095,6 +2097,7 @@
       "note": "2026-12-06-wiki-index-render",
       "out": [],
       "in": [
+        "2026-12-07-wiki-link-density-6196",
         "2026-12-09-wiki-lookup-worktree-6572"
       ]
     },
@@ -2105,7 +2108,8 @@
         "2026-12-06-agents-budget-6205",
         "2026-12-06-fleet-map-gate",
         "2026-12-07-loop-gate-split-6204",
-        "2026-12-07-pr-body-wiki-line-6378"
+        "2026-12-07-pr-body-wiki-line-6378",
+        "2026-12-07-wiki-link-density-6196"
       ]
     },
     {
@@ -2231,6 +2235,16 @@
         "2026-12-09-lane-derived-artifacts-6589",
         "2026-12-09-wiki-lookup-worktree-6572"
       ]
+    },
+    {
+      "note": "2026-12-07-wiki-link-density-6196",
+      "out": [
+        "2026-11-20-orphan-commit-guard-442",
+        "2026-12-06-wiki-graph-nodes-and-gate",
+        "2026-12-06-wiki-index-render",
+        "2026-12-06-wiki-schema-contract-6193"
+      ],
+      "in": []
     },
     {
       "note": "2026-12-08-architecture-workitem-umbrella-6559",

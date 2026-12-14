@@ -1,7 +1,7 @@
 # Bots, CI and verification
 
-Measured 2026-12-14 against `origin/main` `de43d28c28851ac08fe0954bb3a73cb3f116cfeb`.
-<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=540 -->
+Measured 2026-12-14 against `origin/main` `95d3125350bf9259df5d696c2306430851232477`.
+<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=541 -->
 
 
 How llgenie's automation works: which bot does what, how a leg runs (Hermes project skills),
@@ -445,7 +445,7 @@ ends non-success instead of reporting a fix.
 | `make check-report-header` | CI: fail when a reporting leg emits a status header missing one of the six fields (`BOT <name>` · `working on #<id>` · `branch <ref>` · `since <hh:mmZ>` · `blocked on <x\|none>` · `next <y>`) — a report without an id, a branch or a run id is not a report (issue #1615) |
 | `make check-report-hygiene` | CI: fail when a reporting leg blames ownership (another lane, someone else, this lane) without a @<sha> evidence anchor — evidence-or-silence (issue #1292) |
 | `make check-strata-models-live` | Explicit upstream audit (not a CI job): clone Strata's pinned commit and compare the LIVE setup.py to the committed map |
-| `make check-wiki-graph` | CI: fail when a [[wikilink]] resolves to no note, a frontmatter key/type/status/date is off-schema, the committed data/wiki-graph.json no longer matches the tree, or the orphan count grows past the recorded baseline (shrink-only ratchet, issue #6186) |
+| `make check-wiki-graph` | CI: fail when a [[wikilink]] resolves to no note, a frontmatter key/type/status/date is off-schema, the committed data/wiki-graph.json no longer matches the tree, the orphan count grows past the recorded baseline, or the count of pages below the link floor grows past it (shrink-only ratchet, issues #6186, #6196) |
 | `make check-wiki-index` | Fail RED when the agent-wiki/index.md stub is not intact, the on-demand render misses a page on disk or links one that is gone, or agent-wiki/log.md carries no dated entry (issues #6194, #6905) |
 | `make check-wiki-lookup` | CI: fail when agent-wiki/ is missing, when the committed data/wiki-graph.json no longer matches the notes on disk, when the graph carries dangling links, or when a probe query returns nothing — retrieval that cannot answer is not memory (issue #6572) |
 | `make check-wiki-schema` | CI: fail when an agent-wiki page breaks agent-wiki/SCHEMA.md — no title, no issue reference, a thin entity page, an archive page without `status: superseded`, or a record with no index fragment; the corpus that predates the contract is grandfathered in data/wiki-schema-baseline.json, so the debt can only shrink (issue #6193) |
@@ -551,6 +551,7 @@ ends non-success instead of reporting a fix.
 | `make web-coverage` | Which URLs a bot run depends on, and do they resolve (a fixture list, or ISSUE_FILE=); non-zero on a dead one — no model call, no key |
 | `make wiki-index-build` | Render the full agent-wiki index on demand into agent-wiki/.build/index.md (gitignored); the committed agent-wiki/index.md is a stable dynamic-reference stub that never changes per PR (issues #6194, #6905) |
 | `make wiki-index-report` | Print the agent-wiki topic census and its coverage defects; a report prints and never blocks a merge (issues #6194, #6905) |
+| `make wiki-links-report` | Print the link-density census: the outbound-link floor, every page below it, the orphan count against the recorded baseline (issue #6196) |
 | `make wiki-lookup` | Ask the agent-wiki a question from the checkout you are standing in: QUERY=<term> ranks the notes by BM25 and expands the answer one hop along the graph; WORKTREE=<path> points it at another checkout (issue #6572) |
 | `make wiki-maintain` | Run the wiki maintenance stages in order — schema, index coherence, link density, duplicate stems, archive, staleness — one verdict line each, failing closed when a gated stage is red (issue #6193, the owner's Makefile-contract rule) |
 | `make wiki-orient` | Where to start in the corpus: the hubs, the most recent notes and the orphans, read from the committed graph (issue #6572) |
@@ -3705,7 +3706,10 @@ is the only reader of that contract, and the maintenance surface is four targets
 - `make wiki-schema-baseline` re-records the grandfathered set from the current census;
 - `make wiki-maintain` runs the stages in order — schema, index coherence, link density, duplicate
   stems, archive, staleness — printing one verdict line each and failing closed when a gated stage
-  is red.
+  is red;
+- `make wiki-links-report` prints the link-density census the maintenance run's link-density stage
+  measures — the outbound-link floor, every page below it, and the orphan count against the recorded
+  baseline — and exits 0 (issue #6196, the ratchet `make check-wiki-graph` holds the floor at).
 
 The documentation-maintainer leg owns the lane: it runs `make wiki-maintain` and fixes what the
 report names, rather than hand-editing the corpus.
