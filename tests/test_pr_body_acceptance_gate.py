@@ -88,15 +88,32 @@ def test_cli_body_engine_bump_all_unticked_is_RED(tmp_path):
 
 # --- acceptance-body green: all boxes ticked with run ids ---------------------------------------
 
+def _hermetic_gh(tmp_path: Path) -> Path:
+    """A `gh` answering `api repos/<o>/<r>/actions/runs/<id> --jq ...` with a fixed
+    `completed\\tsuccess\\t<sha>` TSV line — hermetic run state for fixtures that cite
+    run ids. Issue #7163: a fixture that reads the LIVE conclusion of an old run is a
+    time bomb; that run went `failure` on a retry and reddened every lane's unit tier.
+    """
+    gh = tmp_path / "gh-fake"
+    gh.write_text(
+        "#!/bin/sh\n"
+        'echo "completed\\tsuccess\\t0000000000000000000000000000000000000000"\n'
+        "exit 0\n")
+    gh.chmod(0o755)
+    return gh
+
+
 def test_engine_bump_all_boxes_ticked_with_run_ids_is_GREEN(tmp_path):
     """A correct implementation — every box ticked and each tick naming a CI run id — passes, so the
-    gate does not reject a correct bump (#2352 acceptance: negative control)."""
+    gate does not reject a correct bump (#2352 acceptance: negative control). The run state is served
+    hermetically via `--gh` (issue #7163): the decision under test is ticked+run-cited == GREEN,
+    not whatever a long-gone run concluded after someone retried its guard job."""
     # Given the same bump body, each criterion ticked `- [x]` naming a `run=<id>`
     body = _ticked_variant()
     path = _write(tmp_path, body)
 
-    # When  the real script evaluates it
-    rc = run_cli(["body", "--body-file", str(path)])
+    # When  the real script evaluates it with a hermetic run lookup
+    rc = run_cli(["body", "--body-file", str(path), "--gh", str(_hermetic_gh(tmp_path))])
 
     # Then  it is GREEN
     assert rc == 0
