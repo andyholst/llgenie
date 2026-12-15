@@ -114,17 +114,62 @@ def _version_key(tag: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", tag))
 
 
-def _resolve_tag(repo: str, current_tag: str, engine: str = "") -> tuple[str, str]:
-    """Highest stable tag of the same shape as current_tag, and its peeled sha.
+#: The package-index seam (issue #7155): a pip-installed engine's skill pins
+#: `{version}` as `<pkg>=={version}` in its install step, and that tag's package
+#: version normalizes exactly the way `scripts/engine_skills.py::render_variant`
+#: does (`str(skill["version"]).lstrip("v")`), so the index check and the
+#: rendered params can never disagree.
+PIP_PIN_RE = re.compile(r"(?:pip|tool) install .{0,80}?([A-Za-z0-9._-]+)==\{version\}")
+
+
+def _pip_package(skill: dict) -> str | None:
+    """The pip package name the skill pins at `{version}`, or None when the skill
+    is not installed from a pip index (source build, release archive, or a pip
+    step that pins nothing)."""
+    m = PIP_PIN_RE.search(json.dumps(skill.get("install") or {}))
+    return m.group(1) if m else None
+
+
+def _fetch_pypi(pkg: str) -> dict:
+    """PyPI's public JSON metadata for `pkg` — anonymous, no credential."""
+    import urllib.request
+
+    with urllib.request.urlopen(f"https://pypi.org/pypi/{pkg}/json", timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def index_versions(pkg: str, fetch=_fetch_pypi) -> set[str] | None:
+    """Every version `pkg` publishes on its package index.
+
+    None when the index cannot be read — the bump then fails OPEN with a loud
+    warning: a transient index outage must not silently stop the fleet's
+    freshness, and an index that refuses to answer is a bigger problem than a
+    tag lagging the index publish by a day.
+    """
+    try:
+        data = fetch(pkg)
+    except Exception as exc:  # noqa: BLE001 — fail-open is the documented behaviour
+        print(f"[engine-bump] package index lookup for {pkg} failed ({exc}); "
+              f"index validation skipped for this run")
+        return None
+    if not isinstance(data, dict):
+        print(f"[engine-bump] package index for {pkg} returned unexpected data; "
+              f"index validation skipped for this run")
+        return None
+    return set((data.get("releases") or {}).keys())
+
+
+def _tag_candidates(repo: str, current_tag: str, engine: str = "") -> list[tuple[tuple, str, str]] | None:
+    """Stable tags of the same shape as `current_tag` newest-first, with each tag's
+    peeled sha — or None when `git ls-remote` itself failed.
 
     A tag the engine's hold forbids (`data/engine-pin-holds.json`, issue #6546) is never a
-    candidate, so a held engine is bumped to the newest release the hold allows.
-    Returns ('', '') when none is newer."""
+    candidate, so a held engine is bumped to the newest release the hold allows."""
     p = _run(["git", "ls-remote", "--tags", "--refs", repo])
     if p.returncode != 0:
-        return "", ""
+        return None
     shape = _tag_shape(current_tag)
-    candidates = []
+    out: list[tuple[tuple, str, str]] = []
     for line in p.stdout.splitlines():
         parts = line.split()
         if len(parts) != 2:
@@ -135,10 +180,21 @@ def _resolve_tag(repo: str, current_tag: str, engine: str = "") -> tuple[str, st
             continue
         if engine and not holds.allowed(engine, tag):
             continue
-        candidates.append((_version_key(tag), tag, sha))
+        out.append((_version_key(tag), tag, sha))
+    out.sort(key=lambda c: c[0], reverse=True)
+    return out
+
+
+def _resolve_tag(repo: str, current_tag: str, engine: str = "") -> tuple[str, str]:
+    """Highest stable tag of the same shape as current_tag, and its peeled sha.
+
+    A tag the engine's hold forbids (`data/engine-pin-holds.json`, issue #6546) is never a
+    candidate, so a held engine is bumped to the newest release the hold allows.
+    Returns ('', '') when none is newer."""
+    candidates = _tag_candidates(repo, current_tag, engine)
     if not candidates:
         return "", ""
-    _, tag, sha = max(candidates, key=lambda c: c[0])
+    _, tag, sha = candidates[0]
     return tag, sha
 
 
@@ -157,12 +213,42 @@ def plan(engine: str | None = None) -> list[dict]:
             repo += ".git"
         old_sha, old_ref = s["pinned"], s["ref"]
         if s.get("ref_kind") == "tag":
-            new_ref, new_sha = _resolve_tag(repo, old_ref, sid)
-            if not new_ref:
+            candidates = _tag_candidates(repo, old_ref, sid)
+            if not candidates:
+                # Old contract, kept: no tags (or a failed ls-remote) is a failed
+                # lookup, not a quiet skip (test_bump_tag_lookup_failure_leaves_the_pin).
                 out.append({"id": sid, "repo": repo, "ref_kind": "tag",
                             "old_ref": old_ref, "old_sha": old_sha,
                             "new_ref": "", "new_sha": "", "status": "lookup failed"})
                 continue
+            # The package-index seam (issue #7155): rank only installable pins. A
+            # pip-installed engine's runtime artifact is the package index, not the
+            # git tag; a tag whose package version the index has not published is
+            # refused BEFORE any file is written, with the same loud verdict a hold
+            # prints. An index we cannot read fails open, loudly, above.
+            pkg = _pip_package(s)
+            idx = index_versions(pkg) if pkg else None
+            new_ref = new_sha = ""
+            rejected: list[str] = []
+            for _, tag, sha in candidates:
+                if _version_key(tag) <= _version_key(old_ref):
+                    break  # newest-first; nothing newer than the pin remains
+                if idx is not None and tag.lstrip("v") not in idx:
+                    rejected.append(tag)
+                    continue
+                new_ref, new_sha = tag, sha
+                break
+            for tag in rejected:
+                print(f"[engine-bump] {sid}: upstream tag {tag} refused — the package "
+                      f"index has no {pkg}=={tag.lstrip('v')} (issue #7155)")
+            if rejected and not new_ref:
+                out.append({"id": sid, "repo": repo, "ref_kind": "tag",
+                            "old_ref": old_ref, "old_sha": old_sha,
+                            "new_ref": "", "new_sha": "", "status": "unsatisfiable pin",
+                            "package": pkg, "rejected": rejected})
+                continue
+            if not new_ref:
+                continue  # nothing newer than the pin
         else:  # branch
             new_sha = _ls_remote(repo, f"refs/heads/{old_ref}")
             new_ref = old_ref
@@ -836,6 +922,11 @@ def bump(skill_id: str, dry: bool = False) -> list[dict]:
         return []
     if row.get("status") == "lookup failed":
         raise SystemExit(f"[engine-bump] {skill_id}: upstream lookup failed")
+    if row.get("status") == "unsatisfiable pin":
+        refused = ", ".join(row["rejected"])
+        raise SystemExit(f"[engine-bump] {skill_id}: refused — the package index has no "
+                         f"{row['package']}=={refused.lstrip('v').replace(', v', ', ')} "
+                         f"(upstream tags {refused}; issue #7155)")
     if dry:
         print(json.dumps(row, indent=2))
         return [row]
@@ -915,6 +1006,10 @@ def bump_daily(dry: bool = False) -> int:
         if r.get("status") == "lookup failed":
             print(f"[engine-bump] {r['id']}: lookup failed, skipped")
             failed += 1
+            continue
+        if r.get("status") == "unsatisfiable pin":
+            print(f"[engine-bump] {r['id']}: unsatisfiable pin — {r['package']} has no "
+                  f"release matching {', '.join(r['rejected'])} (issue #7155), skipped")
             continue
         try:
             bump(r["id"])

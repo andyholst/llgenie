@@ -1,8 +1,8 @@
 {
-  "nodes": 1318,
-  "edges": 247,
-  "linked_nodes": 174,
-  "orphans": 1144,
+  "nodes": 1319,
+  "edges": 249,
+  "linked_nodes": 177,
+  "orphans": 1142,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -426,7 +426,6 @@
     "2026-11-02-host-space-preflight-gate",
     "2026-11-02-least-privilege-secret-scope-1594",
     "2026-11-02-lint-linefeeds-both-classes",
-    "2026-11-02-litert-bump",
     "2026-11-02-live-pr-body-1589",
     "2026-11-02-llama.cpp-bump",
     "2026-11-02-llama.cpp-prism-bump",
@@ -1142,14 +1141,13 @@
     "2026-12-08-conflict-marker-indent-scan-6512",
     "2026-12-08-error-ledger-6551",
     "2026-12-09-bump-pin-exception-6544",
-    "2026-12-09-engine-bump-pin-hold-6546",
     "2026-12-09-ghcr-publish-credential-6564",
     "2026-12-09-proof-patch-id-6586",
     "2026-12-13-top-tier-existence-only-6901",
     "index",
     "log"
   ],
-  "components": 14,
+  "components": 15,
   "dangling": [],
   "references": [
     {
@@ -1169,7 +1167,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2302,
+  "issues": 2304,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -1343,6 +1341,13 @@
       "out": [],
       "in": [
         "llgenie-architect"
+      ]
+    },
+    {
+      "note": "2026-11-02-litert-bump",
+      "out": [],
+      "in": [
+        "2026-12-15-engine-bump-package-index-validation-7155"
       ]
     },
     {
@@ -2346,6 +2351,13 @@
       "in": []
     },
     {
+      "note": "2026-12-09-engine-bump-pin-hold-6546",
+      "out": [],
+      "in": [
+        "2026-12-15-engine-bump-package-index-validation-7155"
+      ]
+    },
+    {
       "note": "2026-12-09-hf-throttle-timeout-748",
       "out": [
         "2026-10-16-hub-probe-retry",
@@ -2389,6 +2401,14 @@
       "note": "2026-12-13-wiki-index-dynamic-reference-6905",
       "out": [
         "2026-12-06-wiki-entity-pages-6215"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-15-engine-bump-package-index-validation-7155",
+      "out": [
+        "2026-11-02-litert-bump",
+        "2026-12-09-engine-bump-pin-hold-6546"
       ],
       "in": []
     },

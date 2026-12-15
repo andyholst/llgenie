@@ -16,6 +16,7 @@ a note that does not exist, or when a row is malformed.
 
 | Date | Change | Record | Issue / PR |
 |---|---|---|---|
+| 2026-12-15 | the engine-bump producer validates a pip engine's candidate tag against the real package index before writing anything, ranks only installable pins with a loud refusal verdict per refused tag, and fails open (loudly) when the index is unreachable | [2026-12-15-engine-bump-package-index-validation-7155.md](agent-wiki/2026-12-15-engine-bump-package-index-validation-7155.md) | #7155 |
 | 2026-12-13 | the wiki index stops being a per-PR rendered artifact: `agent-wiki/index.md` is a stable dynamic-reference stub, `make wiki-index-build` renders on demand into a gitignored path, and `check-wiki-index` checks buildability instead of committed bytes | [2026-12-13-wiki-index-dynamic-reference-6905.md](agent-wiki/2026-12-13-wiki-index-dynamic-reference-6905.md) | #6905 |
 | 2026-12-13 | the top-tier family low-end acceptance test proves file existence with `hf download --dry-run` instead of pulling a real multi-GB model, and excludes MTP companion heads by full path | [2026-12-13-top-tier-existence-only-6901.md](agent-wiki/2026-12-13-top-tier-existence-only-6901.md) | #6901 |
 | 2026-12-11 | a commit sha in an acceptance proof is provenance, not currency — only `at patch <id>` is judged, and a PR's own number is never a closing claim, so a rebase no longer false-reds the board | [2026-12-11-rebase-treadmill-false-reds-6677.md](agent-wiki/2026-12-11-rebase-treadmill-false-reds-6677.md) | #6677 |
