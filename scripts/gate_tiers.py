@@ -71,6 +71,8 @@ PR_LOCAL: tuple[str, ...] = (
     "check-issue-producer-survey",
     "error-ledger-report",  # issue #6551: prints data/error-ledger.json, lane-local data
     "check-error-ledger",   # issue #6551: the ledger guard, same lane-local file
+    "recipe-interpreter-report",  # issue #6503: prints every bare-interpreter recipe and its needed imports (#6503)
+    "check-recipe-interpreter",   # issue #6503: fails when an interpreter cannot satisfy those imports (#6503)
     "check-agent-access",
     "check-pr-authors",
     "check-pr-closing",

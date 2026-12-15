@@ -3,7 +3,9 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
-build/
+# generated fleet brief/suggestions (make fleet-architecture-brief writes them in the tree root)
+/fleet-architecture-brief.md
+/fleet-architecture-suggestions.md
 dist/
 
 # Container build-time inputs copied from tools/ (see make test-image, make test-variant-image).
@@ -114,3 +116,6 @@ cache/acceptwave/
 
 # On-demand wiki index render (issue #6905) — a build artifact, never committed
 agent-wiki/.build/
+# generated fleet brief/suggestions (make fleet-architecture-brief writes them in the tree root)
+/fleet-architecture-brief.md
+/fleet-architecture-suggestions.md

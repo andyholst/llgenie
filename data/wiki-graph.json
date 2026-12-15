@@ -1,8 +1,8 @@
 {
-  "nodes": 1317,
-  "edges": 245,
-  "linked_nodes": 172,
-  "orphans": 1145,
+  "nodes": 1318,
+  "edges": 247,
+  "linked_nodes": 174,
+  "orphans": 1144,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -795,7 +795,6 @@
     "2026-11-14-reconcile-lane-skill-drift-2679",
     "2026-11-14-sweeper-record-target-2354",
     "2026-11-15-architecture-refresh-2698",
-    "2026-11-15-ci-discipline-gate-2701",
     "2026-11-15-ci-dispatch-roster-2718",
     "2026-11-15-live-scanner-freshness-2709",
     "2026-11-15-makefile-agents-mk-2676",
@@ -1170,7 +1169,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2301,
+  "issues": 2302,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -1587,6 +1586,13 @@
       "out": [],
       "in": [
         "llgenie-documentation-maintainer"
+      ]
+    },
+    {
+      "note": "2026-11-15-ci-discipline-gate-2701",
+      "out": [],
+      "in": [
+        "2026-12-07-yaml-recipe-interpreter-6503"
       ]
     },
     {
@@ -2112,7 +2118,8 @@
         "2026-12-07-docs-link-graph-6214",
         "2026-12-07-loop-gate-split-6204",
         "2026-12-07-pr-body-wiki-line-6378",
-        "2026-12-07-wiki-link-density-6196"
+        "2026-12-07-wiki-link-density-6196",
+        "2026-12-07-yaml-recipe-interpreter-6503"
       ]
     },
     {
@@ -2254,6 +2261,14 @@
         "2026-11-20-orphan-commit-guard-442",
         "2026-12-06-wiki-graph-nodes-and-gate",
         "2026-12-06-wiki-index-render",
+        "2026-12-06-wiki-schema-contract-6193"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-07-yaml-recipe-interpreter-6503",
+      "out": [
+        "2026-11-15-ci-discipline-gate-2701",
         "2026-12-06-wiki-schema-contract-6193"
       ],
       "in": []

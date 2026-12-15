@@ -100,3 +100,19 @@ target each, and the engine lane runs `build-engine` 3 times, `test-engine-stage
 `test-engine-install` 3 and `test-engine` 12. The two unit modules that did reach a real daemon —
 `tests/test_health.py:163` and `tests/test_top_tier_serve.py:203` — are live-tier deferrals, not unit
 tests.
+
+## Which interpreter a recipe runs (issue #6503)
+
+A make recipe that runs a `scripts/` module needs the interpreter that module's imports can satisfy.
+The project venv carries `yaml`; a bare `python3` on PATH does not, so a recipe written as
+`python3 scripts/check_ci_discipline.py` dies with `ModuleNotFoundError` on a host that has no
+pyyaml - the gate itself, not the code under test.
+
+- `make check-recipe-interpreter` reads every recipe that runs a script importing a third-party
+  module and reddens any line naming an interpreter that cannot satisfy those imports; it prints the
+  count of bare-interpreter recipe lines and the ones that name `$(PY)`.
+- `make recipe-interpreter-report` prints the same census without failing, for a reviewer who wants
+  the numbers rather than the verdict.
+
+Both are wired into `make lane-preflight` and `make ci-unit`, so a recipe cannot ship with an
+interpreter its own script rejects.

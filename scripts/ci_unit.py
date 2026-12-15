@@ -104,6 +104,8 @@ MAKE_SEQUENCE: tuple[str, ...] = (
     "make check-issue-producer-survey",  # added by issue #6549 (the per-event storm gate)
     "make error-ledger-report",  # added by issue #6551 (the recurring-mistake ledger; prints, never fails)
     "make check-error-ledger",  # added by issue #6551 (the ledger is complete and its guards exist)
+    "make recipe-interpreter-report",  # added by issue #6503 (the recipe/interpreter census; prints, never fails)
+    "make check-recipe-interpreter",  # added by issue #6503 (the recipe interpreter gate)
     "make check-dispatch-forms",
     "make check-pr-hygiene",
     "make check-report-hygiene",
