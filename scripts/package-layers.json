@@ -142,6 +142,7 @@
       "wiki_index",
       "wiki_line",
       "wiki_lookup",
+      "wiki_orient",
       "wiki_schema",
       "worktree_base",
       "worktree_prune_guard",

@@ -9,8 +9,8 @@ The catalog of make targets, secrets, and CI legs stays in
 [`docs/BOTS.md`](BOTS.md). The behaviour each lane loads is the tree under
 `agents/`, not a private edit of `~/.hermes/profiles/`.
 
-Measured 2026-12-14 against `origin/main` `671ff382c38eac48f03f63b3cdeb4fba225e5f69`.
-<!-- fleet-measure: profiles=13 workflows=39 docs=11 entity-pages=13 make-targets=543 -->
+Measured 2026-12-15 against `origin/main` `5016590de752217f24ad1f3c2e02d1a50904de73`.
+<!-- fleet-measure: profiles=13 workflows=40 docs=11 entity-pages=13 make-targets=548 -->
 
 Re-measure with `make check-tick-prompt` and `make check-cron-drift`. A later main
 moves the sha; the jobs and the order below are the contract.

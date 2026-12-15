@@ -75,7 +75,8 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     # `make check-fleet-entity-pages` (issue #6215), inserted directly after
     # `make check-fleet-map`; and `make lane-scope-report`, `make check-lane-scope` (issue #6563), inserted directly
     # after `make check-fleet-docs-freshness`; and `make issue-producer-survey-report` +
-    # `make check-issue-producer-survey` (issue #6549), inserted directly after `make check-lane-scope`.
+    # `make check-issue-producer-survey` (issue #6549), inserted directly after `make check-lane-scope`;
+    # and `make check-wiki-orient` (issue #6370), inserted directly after `make check-wiki-index`.
     # `make check-fleet-sop`; and `make check-wiki-graph` (issue #6186), inserted directly
     # after `make check-wiki-schema`.
     assert base[0] == "make test-unit" and len(base) == 51
@@ -96,6 +97,7 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make check-docs") + 1, "make check-docs-links")  # added by issue #6214 (the docs reference graph)
     expected.insert(expected.index("make check-wiki-schema") + 1, "make check-wiki-graph")  # added by this lane
     expected.insert(expected.index("make check-wiki-graph") + 1, "make check-wiki-index")  # added by this lane
+    expected.insert(expected.index("make check-wiki-index") + 1, "make check-wiki-orient")  # added by issue #6370 (the orientation brief must be producible from a current corpus)
     expected.insert(expected.index("make check-file-hygiene") + 1, "make check-conflict-markers")  # added by this lane
     expected.insert(expected.index("make check-architecture-census") + 1, "make fleet-sop-report")  # added by this lane
     expected.insert(expected.index("make fleet-sop-report") + 1, "make check-fleet-sop")  # added by this lane
@@ -137,7 +139,7 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     assert targets.index("check-docs-links") == targets.index("check-docs") + 1
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
                  "check-engine-capabilities", "check-engine-docs", "check-docs",
-                 "check-wiki-schema", "check-wiki-index", "check-wiki-graph",
+                 "check-wiki-schema", "check-wiki-index", "check-wiki-orient", "check-wiki-graph",
                  "fleet-sop-report", "check-fleet-sop",
                  "fleet-map-report", "check-fleet-map",
                  "fleet-docs-freshness-report", "fleet-docs-stamp", "check-fleet-docs-freshness",
@@ -181,6 +183,8 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
     # And the stamp sits between the census it reads and the gate that judges it (issue #6362)
     assert out.index("make fleet-docs-stamp") == out.index("make fleet-docs-freshness-report") + 1
+    # And the orientation gate sits directly after the lookup gate (issue #6370)
+    assert out.index("make check-wiki-orient") == out.index("make check-wiki-lookup") + 1
     assert out[0].endswith("test-unit")
 
 

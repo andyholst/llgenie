@@ -138,6 +138,7 @@ AMBIENT: dict[str, str] = {
     "check-wiki-graph": "the committed wiki graph and its orphan baseline are rebuilt from every note (#6186)",
     "check-wiki-index": "the wiki index is rendered from the whole corpus (#6194)",
     "check-wiki-lookup": "the lookup probe is answered from the committed wiki graph, which the wiki lane re-renders (#6572)",
+    "check-wiki-orient": "the orientation brief is producible from the corpus, which the wiki lane re-renders (#6370)",
     "check-agent-profiles": "the profile roster reads every agents/<profile> tree",
     "check-agent-profiles-ratchet": "the profile ratchet baseline moves when any profile changes",
     "check-agent-model": "the model pin is a fleet-wide identity check",

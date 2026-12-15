@@ -497,6 +497,41 @@ vault in Obsidian on your laptop/phone — changes appear within seconds.
 - **Handle contradictions explicitly** — don't silently overwrite. Note both claims with dates,
   mark in frontmatter, flag for user review.
 
+## In this repository: `agent-wiki/` is the wiki, the Makefile is the tooling
+
+The llgenie corpus is `agent-wiki/` (issues #6192, #6193, #6364). The generic layer names map onto
+real files and real targets, and the target is the only legal way to touch the corpus:
+
+| Karpathy layer | In llgenie | Reached by |
+|---|---|---|
+| `SCHEMA.md` | `agent-wiki/SCHEMA.md` | `make wiki-schema-report`, `make check-wiki-schema` |
+| `index.md` | `agent-wiki/index.md` (generated, never hand-written) | `make wiki-index-build`, `make check-wiki-index` |
+| `log.md` | `agent-wiki/log.md` | `make wiki-log-append EVENT=…` |
+| entity/concept pages | `agent-wiki/entities/<name>.md` | issue #6366 |
+| `_archive/` | `agent-wiki/_archive/`, `status: superseded` | issue #6198 |
+| raw sources | `docs/changes.d/<date>-<stem>.md`, one fragment per change | `make changes-index`, `make check-docs` |
+
+Orientation before any edit (the resume protocol, issue #6370):
+
+```bash
+make wiki-brief                        # contract, census, graph, topics, newest notes, log tail
+make wiki-context CHANGED=scripts/x.py # the pages this change should read, BM25 + graph hop, RRF-fused
+make wiki-maintain                     # the deterministic stages, one verdict line each
+make check-wiki-orient                 # RED when the brief cannot be produced from the corpus
+```
+
+Rules specific to this corpus:
+
+- **Never hand-edit a generated artifact.** `index.md`, `log.md`, `CHANGES.md` and
+  `data/wiki-graph.json` are rendered by their targets; a hand-written edit is a gate failure.
+- **Every change pairs a note with a fragment** (issue #1123): a `agent-wiki/<date>-<stem>.md` note
+  and a `docs/changes.d/<date>-<stem>.md` row, or `make check-docs` refuses the PR.
+- **A number in a note names the commit it was measured on**, exactly like an issue body does.
+- **Links are the topology.** A note with no outgoing `[[wikilink]]` is an island the graph cannot
+  traverse (issue #6343); when you write a note, link the gate, the engine, or the lane it concerns.
+- **Supersede, never delete.** A note replaced by a newer decision moves to `_archive/` with
+  `status: superseded` and keeps its issue reference.
+
 ## Related Tools
 
 [llm-wiki-compiler](https://github.com/atomicmemory/llm-wiki-compiler) is a Node.js CLI that
@@ -505,22 +540,3 @@ so users who want a scheduled/CLI-driven compile pipeline can point it at the sa
 skill maintains. Trade-offs: it owns page generation (replaces the agent's judgment on page
 creation) and is tuned for small corpora. Use this skill when you want agent-in-the-loop curation;
 use llmwiki when you want batch compile of a source directory.
-
-## Repo mapping: the Karpathy layers in llgenie (issue #6371)
-
-The wiki this lane maintains is `agent-wiki/`, and every Karpathy layer already has a home here:
-
-| Karpathy layer | llgenie file | the target that maintains it |
-|---|---|---|
-| `SCHEMA.md` | `agent-wiki/SCHEMA.md` | `make wiki-maintain`, `make wiki-schema-report`, `make check-wiki-schema`, `make wiki-schema-baseline` |
-| `index.md` | `agent-wiki/index.md` | `make wiki-index-build`, `make check-wiki-index` |
-| `log.md` | `agent-wiki/log.md` | appended by `make wiki-index-build` |
-| entity hubs | `agent-wiki/entities/<lane>.md` | `make wiki-entity-build`, `make check-wiki-entities`, `make check-fleet-entity-pages` |
-| raw layer | `agent-wiki/_archive/` (superseded records, `status: superseded`) | `make wiki-maintain`'s archive stage |
-| graph | `data/wiki-graph.json`, `data/wiki-graph-baseline.json` | `make wiki-graph`, `make wiki-graph-report`, `make check-wiki-graph` (shrink-only orphan ratchet, #6186) |
-| change ledger | `docs/changes.d/<date>-<stem>.md` feeding `CHANGES.md` | `make changes-index`, `make changes-index-report` |
-
-What the repo adds on top of the pattern, all enforced: every record references an issue or a PR
-(`make check-docs`); a record with no hub link is a semantic orphan and that count may only fall;
-derived files are rendered by targets, never hand-edited; every change lands in the same commit as its
-dated note and its `docs/changes.d/` row.

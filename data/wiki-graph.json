@@ -1,7 +1,7 @@
 {
-  "nodes": 1321,
-  "edges": 251,
-  "linked_nodes": 178,
+  "nodes": 1322,
+  "edges": 254,
+  "linked_nodes": 179,
   "orphans": 1143,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -1168,7 +1168,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2308,
+  "issues": 2318,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -2102,6 +2102,7 @@
         "2026-12-07-docs-link-graph-6214",
         "2026-12-07-pr-body-wiki-line-6378",
         "2026-12-07-wiki-link-density-6196",
+        "2026-12-07-wiki-orientation-is-a-gate-6370",
         "2026-12-09-ci-gate-tiers-6575",
         "2026-12-09-lane-derived-artifacts-6589"
       ]
@@ -2125,6 +2126,7 @@
         "2026-12-07-loop-gate-split-6204",
         "2026-12-07-pr-body-wiki-line-6378",
         "2026-12-07-wiki-link-density-6196",
+        "2026-12-07-wiki-orientation-is-a-gate-6370",
         "2026-12-07-yaml-recipe-interpreter-6503"
       ]
     },
@@ -2259,6 +2261,7 @@
       "note": "2026-12-07-wiki-graph-stem-only-6344",
       "out": [],
       "in": [
+        "2026-12-07-wiki-orientation-is-a-gate-6370",
         "2026-12-09-lane-derived-artifacts-6589",
         "2026-12-09-wiki-lookup-worktree-6572"
       ]
@@ -2274,6 +2277,15 @@
       "in": [
         "2026-12-15-engine-bump-note-link-floor-7153"
       ]
+    },
+    {
+      "note": "2026-12-07-wiki-orientation-is-a-gate-6370",
+      "out": [
+        "2026-12-06-wiki-graph-nodes-and-gate",
+        "2026-12-06-wiki-schema-contract-6193",
+        "2026-12-07-wiki-graph-stem-only-6344"
+      ],
+      "in": []
     },
     {
       "note": "2026-12-07-yaml-recipe-interpreter-6503",

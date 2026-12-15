@@ -400,6 +400,17 @@ wiki-neighbors: ## The graph neighbourhood of one note: NOTE=<note-stem> (issue 
 check-wiki-lookup: ## CI: fail when agent-wiki/ is missing, when the committed data/wiki-graph.json no longer matches the notes on disk, when the graph carries dangling links, or when a probe query returns nothing — retrieval that cannot answer is not memory (issue #6572)
 	python3 scripts/wiki_lookup.py check
 .PHONY: check-wiki-lookup
+wiki-brief: ## Print the wiki orientation brief Karpathy's protocol requires before a lane writes: the contract, the corpus census, the graph census, the topic map, the five newest records and the log tail (issue #6370)
+	python3 scripts/wiki_orient.py orient
+.PHONY: wiki-brief
+
+wiki-context: ## Which wiki pages a change should read: BM25 over the corpus, a hop of the note graph off the hits, fused with reciprocal rank fusion (CHANGED=<paths>; QUERY=<terms>; LIMIT=; issue #6369)
+	python3 scripts/wiki_orient.py context $(if $(CHANGED),--changed $(CHANGED),) $(if $(QUERY),--query "$(QUERY)",) $(if $(LIMIT),--limit $(LIMIT),)
+.PHONY: wiki-context
+
+check-wiki-orient: ## CI: fail when the orientation brief cannot be produced — a missing schema, a stale or missing rendered index, an empty log, or a data/wiki-graph.json behind the corpus (issues #6370, #6192)
+	python3 scripts/wiki_orient.py check
+.PHONY: check-wiki-orient
 
 check-pr-closing: ## CI: fail when a claimed issue lacks an adjacent closes/fixes/resolves #N in the joined commit messages and, when the body is supplied, in the PR body, or when an agent/* body names an issue with no adjacent keyword (issues #1329, #1417)
 	python3 scripts/check_pr_closing.py check $(if $(PR_BODY),--body-file "$(PR_BODY)",) $(if $(PR_BRANCH),--head "$(PR_BRANCH)",) --base "$(PR_BASE)" --rev HEAD
