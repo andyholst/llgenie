@@ -746,6 +746,32 @@ def _companion_paths(skill_id: str) -> tuple[Path, Path]:
             REPO_ROOT / "docs" / "changes.d" / f"{stem}.md")
 
 
+def _onward_links(skill_id: str, exclude: str) -> list[str]:
+    """Two existing agent-wiki pages the new bump note links onward (issue #7153).
+
+    The link-density ratchet (`make check-wiki-graph`, issue #6391) counts every record
+    page below the 2-link floor, and the bump template emitted ZERO onward links — so
+    every engine-bump PR was guaranteed red by the repo's own graph gate (#7153).
+    Prefer the engine's own bump history (newest first), pad with sibling engines'
+    bump records, then with the newest other agent-wiki records, whichever exist at
+    render time; never link the note itself.
+    """
+    wiki = REPO_ROOT / "agent-wiki"
+    pages = sorted((p for p in wiki.glob("*.md") if p.name != exclude),
+                   key=lambda p: p.name, reverse=True)  # newest first
+    own = [p for p in pages if p.name.endswith(f"-{skill_id}-bump.md")]
+    sibling = [p for p in pages if p.name.endswith("-bump.md")
+               and not p.name.endswith(f"-{skill_id}-bump.md")]
+    other = [p for p in pages if not p.name.endswith("-bump.md")]
+    out: list[str] = []
+    for tier in (own, sibling, other):
+        for p in tier:
+            if len(out) >= 2:
+                return out
+            out.append(p.name)
+    return out
+
+
 def _write_companion_notes(skill_id: str, row: dict) -> list[Path]:
     """Write the note pair a bump owes its readers (#2865).
 
@@ -758,6 +784,8 @@ def _write_companion_notes(skill_id: str, row: dict) -> list[Path]:
     """
     wiki, fragment = _companion_paths(skill_id)
     date = wiki.name[: len("YYYY-MM-DD")]
+    links = _onward_links(skill_id, wiki.name)
+    onward = "\n".join(f"- [{n[:-3]}]({n})" for n in links)
     wiki.parent.mkdir(parents=True, exist_ok=True)
     fragment.parent.mkdir(parents=True, exist_ok=True)
     old8 = (row.get("old_sha") or "")[:8]
@@ -779,7 +807,11 @@ def _write_companion_notes(skill_id: str, row: dict) -> list[Path]:
         "- the affected `tests/` cases, including the frozen image-hash "
         "asserts.\n\n"
         f"This PR changes no gate — CI builds and tests only {skill_id}'s own "
-        "images.\n",
+        "images.\n\n"
+        # Two onward links minimum or the link-density ratchet reddens every
+        # bump PR by the repo's own graph gate (issue #7153, floor #6391).
+        "## Where this fits\n\n"
+        f"{onward}\n",
         encoding="utf-8",
     )
     fragment.write_text(

@@ -20,6 +20,7 @@ lane calls. NO-SKIP POLICY: every test runs on any host.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -190,3 +191,45 @@ def test_engine_bump_workflow_stages_the_notes_and_names_the_openspec_change():
 
     # And the named change really is an active OpenSpec change
     assert (REPO_ROOT / "openspec" / "changes" / "publish-changed-pin-images").is_dir()
+
+
+#: Agent-wiki link targets a rendered bump note must reach (issue #7153).
+_WIKI_LINK = re.compile(r"\]\((20\d{2}-\d{2}-\d{2}[^)]*\.md)\)")
+
+
+def test_the_bump_note_carries_two_onward_wiki_links(fake_repo):
+    """A bump note below the 2-link floor reddens its own PR (#7153, floor #6391)."""
+
+    # Given a tree whose wiki holds this engine's own bump history plus a
+    # sibling engine's, and nothing else to lean on
+    (fake_repo / "agent-wiki").mkdir()
+    (fake_repo / "docs" / "changes.d").mkdir(parents=True)
+    for name in ("2026-12-01-llama.cpp-bump.md", "2026-12-02-vllm-bump.md"):
+        (fake_repo / "agent-wiki" / name).write_text("# prior\n", encoding="utf-8")
+
+    # When the bump lane renders its companion note
+    wiki, _ = eb._write_companion_notes("llama.cpp", _ROW)
+
+    # Then the note carries at least two links to agent-wiki pages
+    links = _WIKI_LINK.findall(wiki.read_text())
+    assert len(links) >= 2, f"only {len(links)} onward links — the graph gate reddens the PR"
+    # And the engine's own bump history is preferred first
+    assert "2026-12-01-llama.cpp-bump.md" in links
+    assert wiki.name not in links
+
+
+def test_a_history_less_engine_is_padded_to_the_floor(fake_repo):
+    """A first-time engine still clears the floor: sibling pages pad the note."""
+
+    # Given a wiki holding bump records only for OTHER engines
+    (fake_repo / "agent-wiki").mkdir()
+    (fake_repo / "docs" / "changes.d").mkdir(parents=True)
+    for name in ("2026-11-30-vllm-bump.md", "2026-12-01-ollama-bump.md"):
+        (fake_repo / "agent-wiki" / name).write_text("# prior\n", encoding="utf-8")
+
+    # When the bump lane renders a note for an engine with no history at all
+    wiki, _ = eb._write_companion_notes("tensorfold", _ROW)
+
+    # Then the note is padded to at least two onward links, never below the floor
+    links = _WIKI_LINK.findall(wiki.read_text())
+    assert len(links) >= 2, f"only {len(links)} onward links — the graph gate reddens the PR"

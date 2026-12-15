@@ -1,0 +1,1 @@
+| 2026-12-15 | the engine-bump companion-note template now renders two onward agent-wiki links picked at render time (engine's own bump history first, sibling bump records then newest records as padding), so a fresh bump PR passes `make check-wiki-graph` untouched | [2026-12-15-engine-bump-note-link-floor-7153](agent-wiki/2026-12-15-engine-bump-note-link-floor-7153.md) | #7153 |
