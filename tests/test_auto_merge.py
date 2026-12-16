@@ -63,6 +63,7 @@ def _fake_gh(tmp_path: Path, pr: dict, issues: dict | None = None, token_login: 
              settle_after: int = 0, prs: list | None = None, views: dict | None = None,
              unknown_reads: int = 0, refuse_user_for: list | None = None,
              checks=None, jobs=None, merged=None, runs=None, runs_rc: int = 0,
+             rulesets=None, protection=None,
              runs_after=None, runs_then: int = 1,
              merge_err: str | None = None, merged_after_merge_refusal: bool = False,
              commit_messages: list | None = None, wfs: dict | None = None,
@@ -106,6 +107,8 @@ UNKNOWN_READS = {unknown_reads!r}
 PRS = json.loads({json.dumps(prs or [])!r})
 VIEWS = json.loads({json.dumps(views or {})!r})
 CHECKS = json.loads({json.dumps([] if checks is None else checks)!r})
+RULESETS = json.loads({json.dumps(rulesets or {})!r})
+PROTECTION = json.loads({json.dumps(protection if protection is not None else {})!r})
 JOBS = json.loads({json.dumps(jobs or {})!r})
 # Issue #2885: a SINGLE run read (`repos/<r>/<o>/actions/runs/<id>`) answers the workflow FILE that
 # posted a check-run row — the group identity `head_check_rows` collapses by. An unknown run id
@@ -141,6 +144,11 @@ if len(args) >= 2 and args[0] == "api" and "/collaborators/" in args[1] and args
     if login not in PERMS:
         print("not found", file=sys.stderr); sys.exit(1)
     print(PERMS[login]); sys.exit(0)
+if len(args) >= 2 and args[0] == "api" and "/rulesets" in args[1]:
+    seg = args[1].split("/rulesets/")[-1] if "/rulesets/" in args[1] else ""
+    print(json.dumps(RULESETS.get(seg or "", RULESETS.get("", [])))); sys.exit(0)
+if len(args) >= 2 and args[0] == "api" and "/protection" in args[1]:
+    print(json.dumps(PROTECTION)); sys.exit(0)
 if len(args) >= 2 and args[0] == "api" and "check-runs" in args[1]:
     sha = args[1].split("/commits/")[1].split("/")[0].split("?")[0] if "/commits/" in args[1] else ""
     print(json.dumps(CHECKS.get(sha, []) if isinstance(CHECKS, dict) else CHECKS)); sys.exit(0)
@@ -3422,3 +3430,90 @@ def test_this_legs_fake_refuses_the_513_author_association_request(tmp_path):
     )
     assert boom.returncode == 1
     assert 'Unknown JSON field: "authorAssociation"' in boom.stderr
+
+
+# ---- the BLOCKED deferral names its required contexts (issue #7169) ---------
+
+_BLOCKED_RULESETS = {"": [{"id": 7}],
+                     "7": {"rules": [{"type": "required_status_checks",
+                                      "parameters": {"required_status_checks": [
+                                          {"context": "guard"},
+                                          {"context": "ci-verdict"}]}}]}}
+
+
+def _head_rows():
+    head = "beef" * 10
+    checks = {head: [
+        {"name": "guard", "status": "completed", "conclusion": "success", "id": 1,
+         "completed_at": "2026-01-01T00:00:00Z"},
+        {"name": "guard", "status": "completed", "conclusion": "failure", "id": 2,
+         "completed_at": "2026-01-02T00:00:00Z"},
+        {"name": "ci-verdict", "status": "in_progress", "conclusion": None, "id": 3,
+         "completed_at": None},
+        {"name": "irrelevant", "status": "completed", "conclusion": "failure", "id": 4,
+         "completed_at": "2026-01-02T00:00:00Z"},
+    ]}
+    return head, checks
+
+
+def test_blocked_deferral_names_the_offending_required_context(tmp_path, capsys):
+    """A `BLOCKED` deferral is self-explanatory: the latest attempt per required context,
+    and the non-green ones called out — the offending context is visible in the line."""
+
+    # Given required contexts guard + ci-verdict, a newest-`guard` attempt that failed,
+    # and a ci-verdict still in flight (and a red irrelevant job that must NOT be listed)
+    head, checks = _head_rows()
+    gh = _fake_gh(tmp_path, _state(), rulesets=_BLOCKED_RULESETS, checks=checks)
+
+    # When the deferral prints
+    am.defer(str(gh), "asimov-agent/llgenie", 482, head,
+             "mergeStateStatus is BLOCKED (blocked by a required check or review)", dry=True)
+    out = capsys.readouterr().out
+
+    # Then the line names each required context with its latest verdict and calls out the reds
+    assert "`guard`=failure" in out, out
+    assert "`ci-verdict`=in_progress" in out, out
+    assert "not green" in out, out
+    assert "irrelevant" not in out, out
+
+
+def test_blocked_deferral_says_so_when_every_required_context_is_green(tmp_path, capsys):
+    """The #7162 shape: every required context green and still BLOCKED — the note must say
+    that explicitly, so the reader knows the dig found nothing rather than failing to run."""
+
+    # Given both required contexts green at the head
+    head, _ = _head_rows()
+    checks = {head: [
+        {"name": "guard", "status": "completed", "conclusion": "failure", "id": 1,
+         "completed_at": "2026-01-01T00:00:00Z"},
+        {"name": "guard", "status": "completed", "conclusion": "success", "id": 2,
+         "completed_at": "2026-01-02T00:00:00Z"},
+        {"name": "ci-verdict", "status": "completed", "conclusion": "success", "id": 3,
+         "completed_at": "2026-01-03T00:00:00Z"}]}
+    gh = _fake_gh(tmp_path, _state(), rulesets=_BLOCKED_RULESETS, checks=checks)
+
+    # When the deferral prints
+    am.defer(str(gh), "asimov-agent/llgenie", 482, head,
+             "mergeStateStatus is BLOCKED (blocked by a required check or review)", dry=True)
+    out = capsys.readouterr().out
+
+    # Then every context is success and the note names the async-state remedy
+    assert "`guard`=success" in out and "`ci-verdict`=success" in out, out
+    assert "all required contexts green" in out, out
+
+
+def test_a_non_blocked_deferral_does_not_read_the_ruleset(tmp_path):
+    """The breakdown is BLOCKED-only: a BEHIND deferral pays no extra API reads."""
+
+    # Given the merge lane deferring a stale branch
+    head, checks = _head_rows()
+    gh = _fake_gh(tmp_path, _state(), rulesets=_BLOCKED_RULESETS, checks=checks)
+
+    # When the deferral prints
+    am.defer(str(gh), "asimov-agent/llgenie", 482, head,
+             "mergeStateStatus is BEHIND (behind main (needs an update))", dry=True)
+
+    # Then no API read happened at all: with dry=True and no ruleset dig, the fake never logs a call
+    log = tmp_path / "gh.log"
+    calls = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+    assert not any("api" in c and "/rulesets" in " ".join(c) for c in calls), calls

@@ -714,9 +714,95 @@ def _record(outcome: "dict | None", kind: str, pr: int, reason: str = "") -> Non
         outcome.setdefault(kind, []).append((pr, reason))
 
 
+def _required_contexts(gh: str, repo: str) -> "list[str] | None":
+    """The required status-check contexts for the default branch, or None when unreadable.
+
+    Read from the `main` ruleset first (`rulesets` list, then the detail with
+    `required_status_checks`), falling back to classic branch protection — this is the roster
+    GitHub's `mergeStateStatus` is computed against, so a BLOCKED deferral must name the same
+    contexts the merge gate itself reads (#7169).
+    """
+    try:
+        rows = json.loads(_gh(gh, ["api", f"repos/{repo}/rulesets"]) or "[]")
+        for rs in rows if isinstance(rows, list) else []:
+            rid = rs.get("id")
+            if not rid:
+                continue
+            detail = json.loads(_gh(gh, ["api", f"repos/{repo}/rulesets/{rid}"]) or "{}")
+            for rule in detail.get("rules") or []:
+                if rule.get("type") == "required_status_checks":
+                    ctx = [str(c.get("context") or "") for c in
+                           ((rule.get("parameters") or {}).get("required_status_checks") or [])]
+                    ctx = [c for c in ctx if c]
+                    if ctx:
+                        return ctx
+    except SystemExit:
+        pass
+    try:
+        prot = json.loads(_gh(gh, ["api", f"repos/{repo}/branches/main/protection"]) or "{}")
+        ctx = [str(c or "") for c in
+               ((prot.get("required_status_checks") or {}).get("contexts") or [])]
+        return [c for c in ctx if c] or None
+    except SystemExit:
+        return None
+
+
+def blocked_context_note(gh: str, repo: str, sha: str) -> "str | None":
+    """A per-required-context verdict line for a `mergeStateStatus: BLOCKED` deferral (#7169).
+
+    GitHub answers `BLOCKED` with no reason; measured on #7162 (2026-12-15) the head carried a
+    green latest attempt for all nine required contexts and stayed BLOCKED across sweeps, and
+    finding the offending context (pending, failing, missing, or none of the above) took a
+    manual 100-row check-run dig. This prints that dig: one verdict per required context from
+    the head's latest check-run attempt. None when the roster or the check-runs are unreadable —
+    the deferral line then reads exactly as before.
+    """
+    if not sha:
+        return None
+    contexts = _required_contexts(gh, repo)
+    if not contexts:
+        return None
+    runs = _check_runs(gh, repo, sha)
+    if runs is None:
+        return None
+    latest: dict[str, dict] = {}
+    for row in runs:
+        name = str(row.get("name") or "")
+        if not name:
+            continue
+        key = (str(row.get("completed_at") or ""), int(row.get("id") or 0))
+        cur = latest.get(name)
+        if cur is None or key > (str(cur.get("completed_at") or ""), int(cur.get("id") or 0)):
+            latest[name] = row
+    parts = []
+    for ctx in contexts:
+        row = latest.get(ctx)
+        if row is None:
+            parts.append(f"`{ctx}`=MISSING")
+        else:
+            concl = row.get("conclusion")
+            verdict = concl if (str(row.get("status") or "") == "completed" and concl) \
+                else (row.get("status") or "UNKNOWN")
+            parts.append(f"`{ctx}`={verdict}")
+    non_green = [p for p in parts if not p.endswith("=success")]
+    if non_green:
+        detail = "; not green: " + ", ".join(non_green)
+    else:
+        detail = "; all required contexts green at this head — GitHub's BLOCKED is the async " \
+                 "review/mergeability state, re-poll after the next sweep"
+    return "required contexts (latest attempt): " + ", ".join(parts) + detail
+
+
 def defer(gh: str, repo: str, pr: int, head_sha: str, reason: str, dry: bool = False,
           outcome: "dict | None" = None) -> None:
     """Say why on the PR, once per head SHA: a run log is not where a reviewer looks."""
+    if reason.startswith("mergeStateStatus is BLOCKED"):
+        try:
+            note = blocked_context_note(gh, repo, head_sha)
+        except SystemExit:
+            note = None
+        if note:
+            reason = f"{reason} — {note}"
     print(f"[auto-merge] PR #{pr} deferred to a human: {reason}")
     _record(outcome, "deferred", pr, reason)
     marker = DEFERRAL_MARKER.format((head_sha or "")[:40])

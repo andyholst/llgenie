@@ -1,0 +1,1 @@
+| 2026-12-15 | a BLOCKED auto-merge deferral now names every required status-check context with its latest-attempt verdict, so the offending context is visible in the deferral line instead of a manual check-run dig (#7169) | [2026-12-15-auto-merge-blocked-context-breakdown-7169.md](agent-wiki/2026-12-15-auto-merge-blocked-context-breakdown-7169.md) | #7169 |
