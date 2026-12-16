@@ -194,8 +194,42 @@ def wiki_step(root: Path) -> str:
     return "ok"
 
 
+FLEET_MAP_CHECK = "check-fleet-map"
+
+
+def fleet_map_step(root: Path) -> str:
+    """The fleet-map gate with auto-render (#7167): check, and when the check
+    fails, render (`make fleet-map-table`) and re-check — the table is derived
+    state whose expected counts come from THIS checkout, so a lane that adds or
+    drops make targets legitimately drifts it (measured on #6379/#6346). The
+    re-render lands in the working tree: the notice names it commit-or-push
+    fails, and the pre-push dirty refusal then forces the commit. A re-render
+    that still reads red is a real finding and fails the gate.
+    """
+    first = subprocess.run(  # proc-allow: direct subprocess call site, tracked remainder for issue #797 (migrate onto scripts/proc.py in a per-module batch)
+        ["make", FLEET_MAP_CHECK], cwd=str(root))
+    if first.returncode == 0:
+        print(f"{FLEET_MAP_CHECK}: rc=0", flush=True)
+        return "ok"
+    print(f"{FLEET_MAP_CHECK}: rc={first.returncode} — rendering the derived table and "
+          "re-checking (a lane's entry-point set legitimately drifts it, #7167)", flush=True)
+    render = subprocess.run(  # proc-allow: direct subprocess call site, tracked remainder for issue #797 (migrate onto scripts/proc.py in a per-module batch)
+        ["make", "fleet-map-table"], cwd=str(root))
+    second = subprocess.run(  # proc-allow: direct subprocess call site, tracked remainder for issue #797 (migrate onto scripts/proc.py in a per-module batch)
+        ["make", FLEET_MAP_CHECK], cwd=str(root))
+    print(f"{FLEET_MAP_CHECK} (re-check): rc={second.returncode}", flush=True)
+    if second.returncode != 0:
+        print(f"[lane-preflight] {FLEET_MAP_CHECK} is still red after a render "
+              f"(render rc={render.returncode}) — the drift is not derived-table staleness",
+              file=sys.stderr, flush=True)
+        return "fail"
+    print("[lane-preflight] NOTE: docs/FLEET-SOP.md was re-rendered and is "
+          "UNCOMMITTED — commit the re-render before pushing", flush=True)
+    return "ok"
+
+
 def run(root: Path = REPO, gates: tuple[str, ...] = FAST_GATES,
-        memory_check: bool = True) -> int:
+        memory_check: bool = True, fleet_map: bool = True) -> int:
     """Run every gate, print `<gate>: rc=<n>` for each, and print the final verdict.
 
     Unlike `issue-bot-gates` (which stops at the first red because it gates a push), this runs the
@@ -220,6 +254,9 @@ def run(root: Path = REPO, gates: tuple[str, ...] = FAST_GATES,
         if rc != 0:
             failed.append(gate)
 
+    if fleet_map and fleet_map_step(root) == "fail":
+        failed.append(FLEET_MAP_CHECK)
+
     print(wiki_line_step(root), flush=True)
     if wiki_step(root) == "fail":
         failed.append("wiki-orient")
@@ -230,7 +267,8 @@ def run(root: Path = REPO, gates: tuple[str, ...] = FAST_GATES,
     if failed:
         print(f"preflight: FAILED ({len(failed)}) - {', '.join(failed)}", file=sys.stderr)
         return 1
-    print(f"preflight: OK ({len(gates)} gate(s))")
+    n_ran = len(gates) + (1 if fleet_map else 0)
+    print(f"preflight: OK ({n_ran} gate(s))")
     return 0
 
 
@@ -244,8 +282,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="the gates `run` executes, in order (default: FAST_GATES)")
     ap.add_argument("--no-memory-check", dest="memory_check", action="store_false",
                     help="skip the host fleet-memory `check` step (issue #2058)")
+    ap.add_argument("--no-fleet-map-fix", dest="fleet_map", action="store_false",
+                    help="skip the check-fleet-map auto-render gate (issue #7167)")
     a = ap.parse_args(argv)
-    return run(Path(a.root), tuple(a.gates), memory_check=a.memory_check)
+    return run(Path(a.root), tuple(a.gates), memory_check=a.memory_check,
+               fleet_map=a.fleet_map)
 
 
 if __name__ == "__main__":

@@ -92,7 +92,7 @@ def test_all_gates_pass_prints_rc_zero_and_ok(tmp_path, capsys):
         g2:
         \t@true
         """)
-    rc = lane_preflight.run(root, ("g1", "g2"))
+    rc = lane_preflight.run(root, ("g1", "g2"), fleet_map=False)
     out = capsys.readouterr()
     assert rc == 0
     combined = out.out + out.err
@@ -108,7 +108,7 @@ def test_a_failing_gate_reds_the_preflight_and_is_named(tmp_path, capsys):
         bad:
         \t@false
         """)
-    rc = lane_preflight.run(root, ("good", "bad"))
+    rc = lane_preflight.run(root, ("good", "bad"), fleet_map=False)
     out = capsys.readouterr()
     combined = out.out + out.err
     assert rc == 1
@@ -129,7 +129,7 @@ def test_every_gate_runs_even_after_a_failure(tmp_path, capsys):
         c:
         \t@true
         """)
-    rc = lane_preflight.run(root, ("a", "b", "c"))
+    rc = lane_preflight.run(root, ("a", "b", "c"), fleet_map=False)
     combined = capsys.readouterr()
     text = combined.out + combined.err
     assert rc == 1
@@ -149,7 +149,7 @@ def test_dirty_tracked_file_is_refused(tmp_path, capsys):
         \t@true
         """)
     (root / "tracked.txt").write_text("changed but not committed\n")
-    rc = lane_preflight.run(root, ("g",))
+    rc = lane_preflight.run(root, ("g",), fleet_map=False)
     err = capsys.readouterr().err
     assert rc == 1, "a tracked file differing from HEAD must fail the preflight"
     assert "differs from HEAD" in err and "tracked.txt" in err
@@ -163,7 +163,7 @@ def test_untracked_file_does_not_block(tmp_path, capsys):
         \t@true
         """)
     (root / "scratch-notes.txt").write_text("my lane scratch\n")
-    rc = lane_preflight.run(root, ("g",))
+    rc = lane_preflight.run(root, ("g",), fleet_map=False)
     combined = capsys.readouterr()
     assert rc == 0, "an untracked scratch file must not red the preflight"
     assert "preflight: OK" in (combined.out + combined.err)
@@ -204,7 +204,7 @@ def test_real_gate_outside_fast_gates_reds_the_preflight(tmp_path, capsys):
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-qm", "init")
 
-    rc = lane_preflight.run(tmp_path, ("check-import-roots",))
+    rc = lane_preflight.run(tmp_path, ("check-import-roots",), fleet_map=False)
     combined = capsys.readouterr()
     text = combined.out + combined.err
     assert rc == 1, "a real ratchet regression must red the preflight"
@@ -226,3 +226,60 @@ def test_make_target_exists_is_phony_and_runs_the_script():
     # declared .PHONY: the target name appears somewhere in a .PHONY continuation block
     phony_text = mk.split("\n.PHONY:", 1)[1]
     assert "lane-preflight" in phony_text, "lane-preflight must be declared .PHONY"
+
+
+# --------------------------------------------------------------------------
+# fleet-map auto-render gate (issue #7167)
+# --------------------------------------------------------------------------
+
+def test_fleet_map_drift_is_healed_and_surfaced(tmp_path, capsys):
+    """A drifted table renders itself and the re-check passes: the preflight
+    is GREEN, but the notice names the uncommitted re-render."""
+    root = _temp_repo(tmp_path, """
+        .PHONY: check-fleet-map fleet-map-table
+        check-fleet-map:
+        \t@test -f rendered.txt
+        fleet-map-table:
+        \t@printf RENDERED > rendered.txt
+        """)
+    rc = lane_preflight.run(root, (), memory_check=False)
+    combined = capsys.readouterr()
+    assert rc == 0, combined.err
+    assert "check-fleet-map: rc=2" in combined.out + combined.err or "rc=1" in combined.out
+    assert "re-check): rc=0" in combined.out
+    assert "UNCOMMITTED" in combined.out and "docs/FLEET-SOP.md" in combined.out
+    assert "preflight: OK (1 gate(s))" in combined.out
+    assert (root / "rendered.txt").read_text() == "RENDERED"
+
+
+def test_fleet_map_still_red_after_render_fails_the_preflight(tmp_path, capsys):
+    """A red that survives the render is a real finding: it names the gate and
+    reddens the verdict."""
+    root = _temp_repo(tmp_path, """
+        .PHONY: check-fleet-map fleet-map-table
+        check-fleet-map:
+        \t@exit 2
+        fleet-map-table:
+        \t@true
+        """)
+    rc = lane_preflight.run(root, (), memory_check=False)
+    combined = capsys.readouterr()
+    assert rc == 1
+    assert "check-fleet-map" in combined.err
+    assert "still red after a render" in combined.err
+
+
+def test_fleet_map_green_skips_the_render(tmp_path, capsys):
+    """A lane whose map is current pays one rc line and never renders."""
+    root = _temp_repo(tmp_path, """
+        .PHONY: check-fleet-map fleet-map-table
+        check-fleet-map:
+        \t@exit 0
+        fleet-map-table:
+        \t@exit 9
+        """)
+    rc = lane_preflight.run(root, (), memory_check=False)
+    combined = capsys.readouterr()
+    assert rc == 0, combined.err
+    assert "check-fleet-map: rc=0" in combined.out
+    assert "re-check" not in combined.out

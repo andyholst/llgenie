@@ -1,0 +1,1 @@
+| 2026-12-15 | `make lane-preflight` auto-renders a drifted fleet map: `check-fleet-map` runs as the final gate, and on red it renders `make fleet-map-table` and re-checks, passing only if the re-check is green, with both rc's and an uncommitted-`docs/FLEET-SOP.md` notice (#7167) | [note](agent-wiki/2026-12-15-fleet-map-preflight-render-7167.md) | #7167 |

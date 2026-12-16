@@ -672,7 +672,7 @@ def test_preflight_fails_when_a_profile_drifts(tmp_path, monkeypatch, capsys):
     proc, port = _launch_stub(tmp_path, GOOD_DAEMON_ENV)
     try:
         monkeypatch.setenv("LLGENIE_MEMORY_DAEMON_PORT", str(port))
-        rc = lane_preflight.run(tmp_path, gates=(), memory_check=True)
+        rc = lane_preflight.run(tmp_path, gates=(), fleet_map=False, memory_check=True)
         cap = capsys.readouterr()
         assert rc == 1, cap.out + cap.err  # AC5: a dispatch-blocking disagreement fails the lane
         assert "memory-check: rc=1" in cap.out, cap.out
@@ -691,7 +691,7 @@ def test_preflight_warns_but_stays_green_when_host_unprovisioned(tmp_path, monke
     """
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes-home"))
     monkeypatch.setenv("LLGENIE_MEMORY_DAEMON_PORT", str(_unbound_port()))
-    rc = lane_preflight.run(tmp_path, gates=(), memory_check=True)
+    rc = lane_preflight.run(tmp_path, gates=(), fleet_map=False, memory_check=True)
     cap = capsys.readouterr()
     assert rc == 0, cap.out + cap.err  # rc=2 is a gap to report, not a red
     assert "WARN" in cap.out and "rc=2" in cap.out, cap.out
@@ -703,7 +703,7 @@ def test_preflight_passes_with_wired_host(tmp_path, monkeypatch, capsys):
     proc, port = _launch_stub(tmp_path, GOOD_DAEMON_ENV)
     try:
         monkeypatch.setenv("LLGENIE_MEMORY_DAEMON_PORT", str(port))
-        rc = lane_preflight.run(tmp_path, gates=(), memory_check=True)
+        rc = lane_preflight.run(tmp_path, gates=(), fleet_map=False, memory_check=True)
         cap = capsys.readouterr()
         assert rc == 0, cap.out + cap.err
         assert "memory-check: rc=0" in cap.out, cap.out
@@ -714,7 +714,7 @@ def test_preflight_passes_with_wired_host(tmp_path, monkeypatch, capsys):
 
 def test_preflight_memory_step_can_be_skipped(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes-home"))
-    rc = lane_preflight.run(tmp_path, gates=(), memory_check=False)
+    rc = lane_preflight.run(tmp_path, gates=(), fleet_map=False, memory_check=False)
     cap = capsys.readouterr()
     assert rc == 0, cap.out + cap.err
     assert "memory-check" not in cap.out + cap.err, cap.out + cap.err
