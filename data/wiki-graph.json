@@ -1,8 +1,8 @@
 {
-  "nodes": 1332,
-  "edges": 264,
-  "linked_nodes": 184,
-  "orphans": 1148,
+  "nodes": 1333,
+  "edges": 266,
+  "linked_nodes": 186,
+  "orphans": 1147,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1140,7 +1140,6 @@
     "2026-12-08-census-prose-renderer-6554",
     "2026-12-08-conflict-marker-indent-scan-6512",
     "2026-12-08-error-ledger-6551",
-    "2026-12-09-bump-pin-exception-6544",
     "2026-12-09-ghcr-publish-credential-6564",
     "2026-12-09-proof-patch-id-6586",
     "2026-12-13-top-tier-existence-only-6901",
@@ -2399,6 +2398,13 @@
       "in": []
     },
     {
+      "note": "2026-12-09-bump-pin-exception-6544",
+      "out": [],
+      "in": [
+        "2026-12-15-tensorfold-bump"
+      ]
+    },
+    {
       "note": "2026-12-09-ci-gate-tiers-6575",
       "out": [
         "2026-12-06-wiki-graph-nodes-and-gate",
@@ -2412,7 +2418,8 @@
       "note": "2026-12-09-engine-bump-pin-hold-6546",
       "out": [],
       "in": [
-        "2026-12-15-engine-bump-package-index-validation-7155"
+        "2026-12-15-engine-bump-package-index-validation-7155",
+        "2026-12-15-tensorfold-bump"
       ]
     },
     {
@@ -2474,6 +2481,14 @@
       "note": "2026-12-15-engine-bump-package-index-validation-7155",
       "out": [
         "2026-11-02-litert-bump",
+        "2026-12-09-engine-bump-pin-hold-6546"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-15-tensorfold-bump",
+      "out": [
+        "2026-12-09-bump-pin-exception-6544",
         "2026-12-09-engine-bump-pin-hold-6546"
       ],
       "in": []
