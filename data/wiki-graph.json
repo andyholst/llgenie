@@ -1,7 +1,7 @@
 {
-  "nodes": 1324,
-  "edges": 254,
-  "linked_nodes": 179,
+  "nodes": 1327,
+  "edges": 261,
+  "linked_nodes": 182,
   "orphans": 1145,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -1170,7 +1170,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2322,
+  "issues": 2323,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -2075,6 +2075,17 @@
       ]
     },
     {
+      "note": "2026-12-06-obsidian-cli-walk-6345",
+      "out": [
+        "2026-12-06-wiki-index-render",
+        "2026-12-06-wiki-schema-contract-6193"
+      ],
+      "in": [
+        "2026-12-07-obsidian-hermetic-pin",
+        "2026-12-08-obsidian-install-closed-app-6345"
+      ]
+    },
+    {
       "note": "2026-12-06-top-tier-card-cells-6201",
       "out": [],
       "in": [
@@ -2113,6 +2124,7 @@
       "note": "2026-12-06-wiki-index-render",
       "out": [],
       "in": [
+        "2026-12-06-obsidian-cli-walk-6345",
         "2026-12-07-docs-link-graph-6214",
         "2026-12-07-wiki-link-density-6196",
         "2026-12-09-wiki-lookup-worktree-6572"
@@ -2124,6 +2136,7 @@
       "in": [
         "2026-12-06-agents-budget-6205",
         "2026-12-06-fleet-map-gate",
+        "2026-12-06-obsidian-cli-walk-6345",
         "2026-12-07-docs-link-graph-6214",
         "2026-12-07-loop-gate-split-6204",
         "2026-12-07-pr-body-wiki-line-6378",
@@ -2188,7 +2201,9 @@
       "note": "2026-12-07-fleet-docs-freshness-6217",
       "out": [],
       "in": [
-        "2026-12-07-fleet-docs-stamp-target-6362"
+        "2026-12-07-fleet-docs-stamp-target-6362",
+        "2026-12-07-obsidian-hermetic-pin",
+        "2026-12-08-obsidian-install-closed-app-6345"
       ]
     },
     {
@@ -2215,6 +2230,16 @@
         "2026-12-06-wiki-schema-contract-6193"
       ],
       "in": []
+    },
+    {
+      "note": "2026-12-07-obsidian-hermetic-pin",
+      "out": [
+        "2026-12-06-obsidian-cli-walk-6345",
+        "2026-12-07-fleet-docs-freshness-6217"
+      ],
+      "in": [
+        "2026-12-08-obsidian-install-closed-app-6345"
+      ]
     },
     {
       "note": "2026-12-07-pr-body-wiki-line-6378",
@@ -2333,6 +2358,15 @@
       "out": [
         "2026-10-21-auto-merge-green-prs",
         "2026-11-01-registry-liveness-main-red"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-08-obsidian-install-closed-app-6345",
+      "out": [
+        "2026-12-06-obsidian-cli-walk-6345",
+        "2026-12-07-fleet-docs-freshness-6217",
+        "2026-12-07-obsidian-hermetic-pin"
       ],
       "in": []
     },

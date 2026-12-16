@@ -97,6 +97,10 @@ PR_LOCAL: tuple[str, ...] = (
     "check-package-layers",
     "lane-scope-report",
     "check-lane-scope",
+    # Issue #6345: both read artefacts committed inside their own change (the vendor pin and
+    # the planner skill copy), so every lane can decide them locally.
+    "check-obsidian-pin",   # hashes data/vendor/obsidian/* against the recorded sha256s
+    "check-obsidian-skill", # diffs agents/<profile>/skills/**/SKILL.md against the verb table
 )
 
 #: Gates that measure a repo-wide derived artefact. Their rationale is the reason a lane that did

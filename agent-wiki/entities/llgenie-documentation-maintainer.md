@@ -33,7 +33,7 @@ The make targets this lane's instruction files name that the Makefile defines:
 - `make check-docs-links`
 - `make check-error-ledger`
 - `make check-fleet-docs-freshness`
-- ... and 41 more named in the lane's skill files
+- ... and 46 more named in the lane's skill files
 
 ## Lanes it works with
 

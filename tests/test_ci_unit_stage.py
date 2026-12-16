@@ -125,6 +125,8 @@ def test_the_sequence_is_the_base_recipes_51_commands_byte_for_byte():
     expected.insert(expected.index("make agents-audit") + 1, "make check-agents-audit")  # added by issue #6204 (root sections stay short, rule links resolve)
     expected.insert(expected.index("make check-error-ledger") + 1, "make recipe-interpreter-report")  # #6503 the recipe-interpreter pair
     expected.insert(expected.index("make recipe-interpreter-report") + 1, "make check-recipe-interpreter")  # #6503 the recipe-interpreter pair
+    expected.insert(expected.index("make check-wiki-orient") + 1, "make check-obsidian-pin")  # added by issue #6345 (the vendored CLI binary matches its pin)
+    expected.insert(expected.index("make check-obsidian-pin") + 1, "make check-obsidian-skill")  # added by issue #6345 (the obsidian skill matches the connector)
     assert list(ci_unit.MAKE_SEQUENCE) == expected
 
 
@@ -135,6 +137,10 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
     # #5040, #4984, #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6186, #6217,
     # #6563, #6549, #6575 additions, plus the #6230 strata build-stamp pair, the #6572 wiki-lookup
     # gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair, the #6575
+    # gate-tier guard, the #6551 error-ledger pair, the #6204 agents-audit pair, the #6214
+    # docs reference-graph gate, the #6370 wiki-orient gate, the #6345 obsidian pair and
+    # gate-classification-usable
+    assert len(targets) == 97
     assert targets[0] == "test-unit"
     assert targets.index("check-docs-links") == targets.index("check-docs") + 1
     for gate in ("check-wiring", "check-ci-discipline", "check-gh-json-fields",
@@ -146,6 +152,7 @@ def test_sequence_targets_are_the_gate_roster_the_consumers_read():
                  "agents-budget-report", "check-agents-budget", "agents-audit", "check-agents-audit",
                  "check-wiki-entities", "check-fleet-entity-pages",
                  "check-wiki-lookup",
+                 "check-obsidian-pin", "check-obsidian-skill",
                  "strata-stamp-report", "check-strata-build-stamp",
                  "issue-bot-gates", "issue-bot-gates-check", "check-agent-access",
                  "check-engine-skill-flags", "engine-headroom-report", "check-engine-headroom"):
@@ -179,6 +186,14 @@ def test_dry_run_prints_all_planned_commands_and_executes_nothing(monkeypatch, c
     # When --dry-run is requested
     rc = ci_unit.main(["--dry-run"])
     out = capsys.readouterr().out.splitlines()
+    # Then all 97 planned commands (51 base + the #2701, #515, #2923, #3444, #5040, #4984,
+    # #242, #244, #6193, #6212, #6194, #6205, #6213, #6240, #6215, #6186, #6217, #6563, #6549,
+    # #6575, the #4984 distro-refresh gate, the #6230 strata build-stamp pair, the #6572
+    # wiki-lookup gate, the #6569 check-test-tiers gate, the #6549 issue-producer-survey pair,
+    # the #6204 agents-audit pair, the #6214 docs reference-graph gate, the #6370 wiki-orient
+    # gate and the #6575 gate-tier guard) are printed, none executed
+    assert rc == 0
+    assert len(out) == 97
     # And the distro-refresh check sits directly after the base pins it supplements
     assert out.index("make check-engine-distro-refresh") == out.index("make check-base-pins") + 1
     # And the stamp sits between the census it reads and the gate that judges it (issue #6362)

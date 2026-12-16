@@ -87,6 +87,8 @@ MAKE_SEQUENCE: tuple[str, ...] = (
     "make check-wiki-index",  # added by issue #6194 (the wiki index and log must match the corpus)
     "make check-wiki-lookup",  # added by issue #6572 (the corpus must answer a query, from the checkout it runs in)
     "make check-wiki-orient",  # added by issue #6370 (the orientation brief must be producible from a current corpus)
+    "make check-obsidian-pin",  # added by issue #6345 (the vendored CLI binary matches its pin)
+    "make check-obsidian-skill",  # added by issue #6345 (the obsidian skill matches the connector)
     "make check-file-hygiene",
     "make check-conflict-markers",  # issue #5040: a squash must not leave a conflict marker in a tracked file
     "make check-architecture-census",
