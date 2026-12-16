@@ -1,7 +1,7 @@
 {
-  "nodes": 1334,
-  "edges": 267,
-  "linked_nodes": 187,
+  "nodes": 1335,
+  "edges": 269,
+  "linked_nodes": 188,
   "orphans": 1147,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -2401,6 +2401,7 @@
       "note": "2026-12-09-bump-pin-exception-6544",
       "out": [],
       "in": [
+        "2026-12-15-ollama-bump",
         "2026-12-15-tensorfold-bump"
       ]
     },
@@ -2420,6 +2421,7 @@
       "out": [],
       "in": [
         "2026-12-15-engine-bump-package-index-validation-7155",
+        "2026-12-15-ollama-bump",
         "2026-12-15-tensorfold-bump"
       ]
     },
@@ -2482,6 +2484,14 @@
       "note": "2026-12-15-engine-bump-package-index-validation-7155",
       "out": [
         "2026-11-02-litert-bump",
+        "2026-12-09-engine-bump-pin-hold-6546"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-15-ollama-bump",
+      "out": [
+        "2026-12-09-bump-pin-exception-6544",
         "2026-12-09-engine-bump-pin-hold-6546"
       ],
       "in": []

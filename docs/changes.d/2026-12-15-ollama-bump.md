@@ -1,0 +1,1 @@
+| 2026-12-15 | engine bump: ollama re-pinned `e0e73013` -> `e6d2dbc2` (`v0.40.22`) — frozen per-arch Dockerfiles, params, SKILL.md and affected tests re-derived at the new pin (CI builds/tests only ollama's images) | [2026-12-15-ollama-bump.md](agent-wiki/2026-12-15-ollama-bump.md) | #107 |

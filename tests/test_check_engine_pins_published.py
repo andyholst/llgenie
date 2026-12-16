@@ -1134,7 +1134,7 @@ def test_the_committed_sweep_never_defers_even_in_a_pr_lane(monkeypatch, capsys)
 # ---------------------------------------------------------------------------
 # Issue #5014: a registry that never answered is not a publish gap.
 # Measured on main run 46931005969 (job 143639300768), 2026-12-02T17:09Z:
-#   [pins] NOT PUBLISHED ghcr.io/asimov-agent/llgenie/ollama:e0e73013-ed2893f5-vulkan (Remote end closed connection without response)
+#   [pins] NOT PUBLISHED ghcr.io/asimov-agent/llgenie/ollama:e6d2dbc2-ed2893f5-vulkan (Remote end closed connection without response)
 #   [pins] NOT PUBLISHED ghcr.io/asimov-agent/llgenie/sglang:c7703591-73e01ebe-cuda (Remote end closed connection without response)
 # fleet_rc=2 — both tags resolve a manifest on a repeat probe, so the fleet lane redded on a
 # transport reset and dispatched engine-build sweeps for cells that were already published.
@@ -1165,7 +1165,7 @@ def test_an_unreachable_probe_retries_three_times_and_a_404_once(monkeypatch):
     """AC2: the retry belongs to the unreachable case only."""
     monkeypatch.setenv("ENGINE_PROBE_ATTEMPTS", "3")
     monkeypatch.setenv("ENGINE_PROBE_BACKOFF", "0")
-    ref = "ghcr.io/asimov-agent/llgenie/ollama:e0e73013-ed2893f5-vulkan"
+    ref = "ghcr.io/asimov-agent/llgenie/ollama:e6d2dbc2-ed2893f5-vulkan"
 
     seen = {"n": 0}
 
@@ -1517,8 +1517,8 @@ def test_the_package_of_a_registry_ref_is_read_whole():
     """The versions endpoint addresses `llgenie/ollama` as ONE percent-encoded package.
     Splitting on the first slash after the host names `ghcr.io` as the owner and 404s
     every cell — the census then reports nothing at all (issue #5873)."""
-    assert cpp._ref_package("ghcr.io/asimov-agent/llgenie/ollama:e0e73013-d4d8a223-cpu") == \
-        ("asimov-agent", "llgenie/ollama", "e0e73013-d4d8a223-cpu")
+    assert cpp._ref_package("ghcr.io/asimov-agent/llgenie/ollama:e6d2dbc2-d4d8a223-cpu") == \
+        ("asimov-agent", "llgenie/ollama", "e6d2dbc2-d4d8a223-cpu")
     assert cpp._ref_package("https://ghcr.io/asimov-agent/llgenie/llama.cpp:5c28615b-cpu") == \
         ("asimov-agent", "llgenie/llama.cpp", "5c28615b-cpu")
     owner, package, tag = cpp._ref_package(
