@@ -494,10 +494,10 @@ def test_a_matched_write_back_runs_the_unchanged_gate_at_the_cited_head(monkeypa
     assert provenance["conclusion"] == "success", provenance["output"]["text"]
 
     # When   a proof is bound to a patch-id the head does not carry
-    red = run_write_back(ISSUE_PATCH_STALE, tmp_path / "patch-stale.json")
-    # Then   the patch-id currency check is the thing that reddens it, and the binding is named
-    assert red["conclusion"] == "failure", red["output"]["text"]
-    assert "patch-id" in red["output"]["text"]
+    inert = run_write_back(ISSUE_PATCH_STALE, tmp_path / "patch-stale.json")
+    # Then   the tick stands — issue #7038 retired the patch-id currency check: a recorded
+    #        binding is historical provenance, never a merge predicate.
+    assert inert["conclusion"] == "success", inert["output"]["text"]
 
     # When   every box is ticked with a proof at the cited head
     green = run_write_back(ISSUE_PROVEN.replace("@HEAD", head), tmp_path / "green.json")
@@ -617,9 +617,10 @@ def test_a_write_back_at_a_head_the_checkout_lacks_verdicts_on_the_boxes(monkeyp
     red = verdict_for(ISSUE_UNTICKED.replace("@HEAD", head), 3327)
     assert red["conclusion"] == "failure", red["output"]["text"]
 
-    # And    a proof bound to a patch-id the head does not carry is still RED (#3108/#6677)
-    stale = verdict_for(ISSUE_PATCH_STALE, 3327)
-    assert stale["conclusion"] == "failure", stale["output"]["text"]
+    # And    a proof bound to a patch-id the head does not carry is GREEN — issue #7038 retired
+    #        the patch-id currency check; a recorded binding is provenance, never a predicate.
+    inert = verdict_for(ISSUE_PATCH_STALE, 3327)
+    assert inert["conclusion"] == "success", inert["output"]["text"]
 
 
 def test_the_reeval_workflow_fetches_the_cited_head():

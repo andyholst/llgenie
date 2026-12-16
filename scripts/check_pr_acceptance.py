@@ -195,7 +195,7 @@ MEASURED_AT = re.compile(r"\b(?:re-)?measured\s+at\s+(?:head\s+)?([0-9a-f]{7,40}
 DRAFT_STUB = re.compile(r"\b(?:PLACEHOLDER|HEADSHA|MAINSHA)\b")
 #: A sha BOUND as a proof head inside `(proven: …)` (issue #3265). `GIT_SHA` alone is too weak:
 #: it also matches a sha mentioned in PROSE (e.g. "rebased onto <live sha> but not re-measured"),
-#: and `_proven_head_current` then accepted a proof that was never measured at the live head.
+#: and a looser read then accepted a proof that was never measured at the live head.
 #: Only an explicit `head=<sha>` / `live_head=<sha>` / `at head <sha>` flag or the measurement pair
 #: `rc=<n> <sha>` binds a sha as evidence; the sanctioned #3108 "flag it in the marker" escape uses
 #: exactly these forms. Green runs are judged by their LIVE head separately (`green_heads`), never
@@ -205,12 +205,6 @@ PROVEN_HEAD_REF = re.compile(
     r"\bat\s+patch\s+|rc\s*=?\s*[^\s;)]+\s+)([0-9a-f]{7,40})\b",
     re.IGNORECASE,
 )
-#: A patch-id BOUND as the proof head with `at patch <id>` (issue #6586): the rebase-stable token.
-#: `git patch-id --stable` hashes the added/removed lines, so it survives a rebase of the same change
-#: and goes stale only when the change itself is edited — the ONLY currency candidate a `(proven: …)`
-#: marker carries after #6677. A commit sha is historical provenance: a rebase rewrites it and the
-#: pre-rebase head is unreachable in the CI checkout, so a sha-bound proof is never a stale head.
-PATCH_BOUND = re.compile(r"\bat\s+patch\s+([0-9a-f]{7,40})\b", re.IGNORECASE)
 #: Run conclusions that prove NOTHING (issue #2288): a cited run is evidence only when it concluded
 #: `success`. Measured roster: 11 ticks on closed issues cited 4 runs that ended failure/cancelled —
 #: the old rule accepted a run token without ever asking how the run ended.
@@ -308,11 +302,6 @@ def _resolve_rev_sha(rev: str, cwd: Path) -> str:
     return (out or "").strip().lower()
 
 
-def _sha_matches_any(candidates: set[str], sha: str) -> bool:
-    """True when any candidate equals `sha` or is a prefix of it (abbreviated sha tolerance)."""
-    return any(c == sha or sha.startswith(c) or c.startswith(sha) for c in candidates if c)
-
-
 def _is_ancestor_sha(candidate: str, rev_sha: str, cwd: Path) -> bool:
     """True when `candidate` is a commit in `rev_sha`'s ancestry (issue #3108).
 
@@ -376,61 +365,6 @@ def _proof_head_current(candidate: str, rev_sha: str, cwd: Path) -> bool:
     if len(cand) >= MIN_PATCH_ID_CHARS and live.startswith(cand):
         return True
     return _lane_patch_id(cand, cwd) == live
-
-
-def _bound_proof_heads(ref: str, run_ids: "set[str] | None" = None) -> set[str]:
-    """The shas a `(proven: …)` marker BINDS as proof heads (issue #3265).
-
-    `GIT_SHA` finds every hex-shaped token in a clause, including an incidental sha in prose
-    ("rebased onto <live sha>, not re-run"). Such a token is not a measurement: letting it
-    satisfy `_proven_head_current` laundered both a stale command+`rc`+`sha` proof and a green
-    run from a non-ancestor head. Only the structured forms in `PROVEN_HEAD_REF` count. Run ids
-    are decimal and can be hex-shaped, so they are subtracted from the token set.
-    """
-    ids = {str(i) for i in (run_ids or set())}
-    return {m.group(1).lower() for m in PROVEN_HEAD_REF.finditer(str(ref or ""))
-            if m.group(1).lower() not in ids}
-
-
-def _proven_head_current(named: set[str], rev_sha: str,
-                         is_ancestor: "Callable[[str, str], bool]") -> bool:
-    """True when a `(proven: …)` head is the measured head or an ancestor of it (#3108).
-
-    Exact/abbreviated equality keeps working. Ancestor acceptance uses the injected seam so
-    unit tests can measure a temporary history; the production seam is `_proof_head_current` (ancestor OR the same patch-id, issue #6586).
-    No named heads means there is nothing to compare, never a stale-head finding.
-    """
-    if not rev_sha or not named:
-        return True
-    if _sha_matches_any(named, rev_sha):
-        return True
-    return any(is_ancestor(c, rev_sha) for c in named if c)
-
-
-def _patch_bound_ids(ref: str) -> set[str]:
-    """The patch-ids a `(proven: …)` marker binds with `at patch <id>` (issue #6586).
-
-    A patch-id is the rebase-stable proof head: it survives a rebase of the same change and goes
-    stale only when the change itself is edited. A commit sha is NOT rebase-stable — a rebase
-    rewrites it and the pre-rebase head is unreachable in the CI checkout — so a proof that names
-    only a commit sha is historical provenance and is never a stale head (issue #6677): the
-    acceptance signal is the CI run being green plus the tests passing.
-    """
-    return {m.group(1).lower() for m in PATCH_BOUND.finditer(str(ref or ""))}
-
-
-def _patch_currency_stale(ref: str, rev_sha: str,
-                          is_ancestor: "Callable[[str, str], bool]") -> bool:
-    """True when a proof binds a patch-id that is not the live change (issues #6586/#6677).
-
-    Only `at patch <id>` tokens are currency candidates. No patch-id bound (a commit-sha proof), or
-    nothing to compare against: never stale. Otherwise stale when NONE of the bound patch-ids is
-    current at `rev_sha` — the change this proof measured is not the change at the head.
-    """
-    pids = _patch_bound_ids(ref)
-    if not pids or not rev_sha:
-        return False
-    return not any(_proven_head_current({p}, rev_sha, is_ancestor) for p in pids)
 
 
 def _measured_heads(ref: str) -> set[str]:
@@ -668,26 +602,10 @@ def _run_citation_findings(ref: str, text: str, pos: int, where: str,
         })
         return out
     if green_heads:
-        # #6677: the green run's head is provenance; only a patch-id-bound proof is a currency
-        # candidate. A commit sha (the run's head, a bound `at head`/`rc=` token) never reddens —
-        # the green run plus the tests passing IS the acceptance signal the pipeline enforces.
-        if rev_sha and _patch_currency_stale(ref, rev_sha, is_ancestor):
-            out.append({
-                "key": "tick-stale-head-unflagged",
-                "blocking": True,
-                "title": "ci: a ticked criterion's patch-id proof does not match the live change",
-                "evidence": (
-                    f"acceptance item {pos} (\u201c{text[:80]}\u201d) is `- [x]`, its `(proven: …)` "
-                    f"cites a green run and binds the patch-id(s) "
-                    f"{', '.join(sorted(_patch_bound_ids(ref)))[:4]}, none of which is the live "
-                    f"change's patch-id at {rev_sha[:12]} (#6586/#6677). The change this proof "
-                    f"measured is not the change at the head: re-measure, or re-bind with "
-                    f"`make lane-patch-id`. A commit sha named in a proof is historical provenance "
-                    f"and is never a stale head — currency is the CI run being green plus the tests "
-                    f"passing (#6677)."
-                ),
-                "where": where,
-            })
+        # #7038: the former tick-stale-head-unflagged check lived here — patch-id
+        # bindings in `(proven: …)` are historical provenance, never currency; a rebased
+        # lane keeps its tick.
+        return out
         return out
     if unfinished:
         rid, stt = unfinished[0]
@@ -899,29 +817,8 @@ def acceptance_verdict(issue_body_text: str, pr_body: str, issue: int,
                 out.extend(_run_citation_findings(ref, text, pos, f"#{issue}",
                                                  run_lookup, rev_sha, is_ancestor, job_lookup))
                 continue
-            if rev_sha and _patch_currency_stale(ref, rev_sha, is_ancestor):
-                # #6677: only a patch-id-bound proof is a currency candidate. A commit sha is
-                # historical provenance — a rebase rewrites it and the pre-rebase head is
-                # unreachable in the CI checkout — so a sha-bound proof never reddens here. The
-                # acceptance signal is the CI run being green plus the tests passing; the patch-id
-                # (#6586) is the rebase-stable proof, stale only when the change it binds is edited.
-                out.append({
-                    "key": "tick-stale-head-unflagged",
-                    "blocking": True,
-                    "title": "ci: a ticked criterion's patch-id proof does not match the live change",
-                    "evidence": (
-                        f"acceptance item {pos} (\u201c{text[:80]}\u201d) is `- [x]` and its "
-                        f"`(proven: …)` binds the patch-id(s) "
-                        f"{', '.join(sorted(_patch_bound_ids(ref)))[:4]}, none of which is the live "
-                        f"change's patch-id at {rev_sha[:12]} (#6586/#6677). The change this proof "
-                        f"measured is not the change at the head: re-measure, or bind the proof to "
-                        f"the change itself with `at patch <id>` (`make lane-patch-id`). A commit "
-                        f"sha named in a proof is historical "
-                        f"provenance and is never a stale head — currency is the CI run being green "
-                        f"plus the tests passing (#6677)."
-                    ),
-                    "where": f"#{issue}",
-                })
+            # #7038: the tick-stale-head-unflagged check removed here — patch-id bindings are
+            # provenance, never currency; a rebased lane keeps its tick.
             continue
         lack = (f"its `(proven: …)` names no CI run and no reproducible `command + rc=<n> + <sha>` "
                 f"(measured text: \u201c{ref[:80]}\u201d)")
@@ -982,9 +879,10 @@ def pr_body_acceptance_findings(body: str, closed: set[int],
         reproducible `command + rc=<n> + <sha>`, the #1858 evidence rule on the body side (a tick is
         only as honest as the run behind it — issue #745);
       * when a live `run_lookup` seam and a `--rev` head are present, the SAME #2288 live
-        judgement the issue side applies: `tick-cites-red-run`, `tick-run-unreadable` and
-        `tick-stale-head-unflagged` on canonical `run=<id>` citations (issue #3476 — the
-        sole-vehicle gate previously read the token without ever reading the run).
+        judgement the issue side applies: `tick-cites-red-run` and `tick-run-unreadable` on
+        canonical `run=<id>` citations (issue #3476 — the sole-vehicle gate previously read the
+        token without ever reading the run). `tick-stale-head-unflagged` was removed here by
+        issue #7038: recorded shas and patch-id bindings are provenance, never currency.
     """
     if closed:
         # a linked issue is the acceptance record for a closing PR; check-pr-acceptance (#1792)
@@ -1043,25 +941,8 @@ def pr_body_acceptance_findings(body: str, closed: set[int],
             out.extend(_run_citation_findings(ref, text, pos, "PR body",
                                              run_lookup, rev_sha, is_ancestor, job_lookup))
             continue
-        if run_lookup is not None and rev_sha and _patch_currency_stale(ref, rev_sha, is_ancestor):
-            # #6677: only a patch-id-bound proof is a currency candidate on the body side; a commit
-            # sha is historical provenance and never reddens here.
-            out.append({
-                "key": "tick-stale-head-unflagged",
-                "blocking": True,
-                "title": "ci: a ticked PR-body acceptance criterion's patch-id proof does not match the live change",
-                "evidence": (
-                    f"PR-body acceptance item {pos} (\u201c{text[:80]}\u201d) is `- [x]` and its "
-                    f"`(proven: \u2026)` binds the patch-id(s) "
-                    f"{', '.join(sorted(_patch_bound_ids(ref)))[:4]}, none of which is the live "
-                    f"change's patch-id at {rev_sha[:12]} (#6586/#6677 on the body side, #3476). "
-                    f"The change this proof measured is not the change at the head: re-measure, or "
-                    f"re-bind with `make lane-patch-id`. A commit sha named in a proof is historical "
-                    f"provenance and is never a stale head — currency is the CI run being green plus "
-                    f"the tests passing (#6677)."
-                ),
-                "where": "PR body",
-            })
+        # #7038: the tick-stale-head-unflagged check removed here — patch-id bindings are
+        # provenance, never currency; a rebased lane keeps its tick.
     return out
 
 

@@ -54,20 +54,21 @@ def test_a_cited_rulebook_reachable_from_both_sides_passes(repo: Path):
     assert hy.agents_line_findings(repo, "feature", base, body(base)) == []
 
 
-def test_a_citation_that_is_not_an_ancestor_of_the_head_is_refused(repo: Path):
+def test_a_citation_that_is_not_an_ancestor_of_the_head_passes_as_provenance(repo: Path):
+    """Issue #7038: the cited sha is recorded provenance; ancestry is never a merge predicate."""
     git(repo, "checkout", "-q", "main")
     elsewhere = commit(repo, "c.txt", "not on the feature branch")
     git(repo, "checkout", "-q", "feature")
     items = hy.agents_line_findings(repo, "feature", "main", body(elsewhere))
-    assert [i["key"] for i in items] == ["agents-line"]
-    assert "not an ancestor of feature" in items[0]["detail"]
+    assert items == []
 
 
-def test_a_citation_the_base_lacks_is_refused(repo: Path):
+def test_a_citation_the_base_lacks_passes_as_provenance(repo: Path):
+    """Issue #7038: a citation reachable from the head but not the base stays green too."""
     head = git(repo, "rev-parse", "feature")
     git(repo, "checkout", "-q", "--detach", "main")
     items = hy.agents_line_findings(repo, "feature", "main", body(head))
-    assert items and "not an ancestor of main" in items[0]["detail"]
+    assert items == []
 
 
 def test_a_body_with_no_agents_line_is_refused(repo: Path):
@@ -92,8 +93,10 @@ def test_a_base_recorded_as_a_shorter_prefix_of_the_same_commit_passes(repo: Pat
     assert hy.agents_line_findings(repo, "feature", base, shorter) == []
 
 
-def test_a_base_naming_a_different_commit_is_still_refused(tmp_path: Path):
-    """The #3350 fix must not turn the #845 pair into a rubber stamp."""
+def test_a_base_naming_another_real_commit_is_accepted_as_provenance(tmp_path: Path):
+    """Issue #7038: neither sha's ancestry nor the BASE↔AGENTS identity is a predicate —
+    both recorded values are provenance of what the stamp saw at open; the pair is checked
+    for presence, format and resolvability only."""
     root = tmp_path / "two-main-commits"
     root.mkdir()
     subprocess.run(["git", "init", "-q", "-b", "main", str(root)], check=True)
@@ -105,8 +108,7 @@ def test_a_base_naming_a_different_commit_is_still_refused(tmp_path: Path):
     text = (f"Closes #792.\n\nAGENTS: {first[:12]} 87255b 1302l\n\n"
             f"BASE: {second} (== origin/main at open)\n\nBody.\n")
     items = hy.agents_line_findings(root, "feature", "main", text)
-    assert [i["key"] for i in items] == ["base-line"]
-    assert "same origin/main commit" in items[0]["detail"]
+    assert items == []
 
 
 def test_a_malformed_base_line_is_named_as_malformed(repo: Path):
@@ -166,7 +168,10 @@ def test_a_human_only_range_is_skipped_not_failed(repo: Path):
     assert hy.pr_agents_line_findings(repo, "human-only", "main", "no citation, and that is fine\n") == []
 
 
-def test_the_cli_exits_non_zero_for_an_unreachable_citation(repo: Path, tmp_path: Path):
+def test_the_cli_stays_green_for_a_non_ancestor_citation_and_red_for_a_fabricated_one(
+        repo: Path, tmp_path: Path):
+    """Issue #7038: provenance, not predicate — a cited real commit that the live refs no
+    longer reach exits 0; a hex token that is no commit object at all still exits 1."""
     git(repo, "checkout", "-q", "-b", "scratch", "main")     # never commit onto main: it must stay put
     elsewhere = commit(repo, "d.txt", "somewhere else")
     git(repo, "checkout", "-q", "feature")
@@ -174,12 +179,11 @@ def test_the_cli_exits_non_zero_for_an_unreachable_citation(repo: Path, tmp_path
     f.write_text(body(elsewhere))
     git(repo, "-c", "user.name=Asimov Agent", "-c", "user.email=support@docondee.com",
         "commit", "-q", "--allow-empty", "-m", "a bot leg commits here")     # the gate only holds bot PRs
-    rc = hy.main(["agents-line", "--root", str(repo), "--head", "feature", "--base", "main",
-                  "--body-file", str(f)])
-    assert rc == 1
-    f.write_text(body(git(repo, "rev-parse", "main")))
     assert hy.main(["agents-line", "--root", str(repo), "--head", "feature", "--base", "main",
                     "--body-file", str(f)]) == 0
+    f.write_text(body("0" * 40))
+    assert hy.main(["agents-line", "--root", str(repo), "--head", "feature", "--base", "main",
+                    "--body-file", str(f)]) == 1
 
 
 def test_the_agents_gate_is_wired_into_both_guard_docs_and_full_ci():

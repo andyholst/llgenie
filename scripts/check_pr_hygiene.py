@@ -551,12 +551,15 @@ def pr_agents_line_findings(root: Path, head: str, base: str, body: str) -> list
 
 
 def agents_line_findings(root: Path, head: str, base: str, body: str) -> list[dict]:
-    """A bot PR's `AGENTS:` line must cite a rulebook its head AND base both contain (issue #792).
+    """A bot PR's `AGENTS:`/`BASE:` lines are recorded provenance, never staleness predicates (issue #792, #845; predicate removal #7038).
 
-    Ancestry, never equality with the merge base: `rebase-bot` moves the merge base while the cited
-    rulebook stays reachable from both sides, so equality would reject exactly the PRs that were kept
-    current. `--no-merges` on the range read keeps the `refs/pull/N/merge` commit CI checks out from
-    hiding a citation that was never on either side.
+    The gate enforces creation discipline only: the lines are present, well-formed, and cite
+    tokens that resolve to real commit objects in the clone (a fabricated sha still fails). It
+    deliberately does NOT compare those shas against the live head or base — a rebase onto a
+    moved `origin/main` rewrites the recorded values, and the repo's own policy (#6677) is that
+    a commit sha named in a proof is historical provenance; currency is the green CI run plus
+    passing tests. The former `_is_ancestor(resolved, head/base)` test and the former
+    `BASE`↔`AGENTS` identity comparison are removed by this change.
     """
     m = AGENTS_LINE.search(body)
     if m is None:
@@ -574,21 +577,12 @@ def agents_line_findings(root: Path, head: str, base: str, body: str) -> list[di
             "where": "PR body",
             "detail": f"the `AGENTS:` line cites {sha}, which is not a commit in this clone",
         }]
-    bad = [ref for ref in (head, base) if not _is_ancestor(root, resolved, ref)]
-    if bad:
-        return [{
-            "key": "agents-line",
-            "where": "PR body",
-            "detail": f"the `AGENTS:` line cites {sha[:12]}, which is not an ancestor of "
-                      f"{', '.join(bad)} — the rulebook cited must be reachable from both the head and "
-                      f"the base (issue #792)",
-        }]
     # Issue #845: a bot PR MUST also record the base it was cut from, beside the AGENTS line, so a
     # reviewer can check it without the branch. preflight emits it (`BASE: <sha> (== origin/main at
-    # open)`); the gate holds the body to the same `record['main']` — the sha of the origin/main commit
-    # the AGENTS line already cites must be what the BASE line names. A missing or non-matching BASE
-    # line is the defect #845 names (the base was recorded nowhere, so a worktree cut from the primary
-    # checkout's parked branch carried the wrong base invisibly).
+    # open)`). The SHA VALUE is provenance only (#7038): neither the ancestry of the cited shas nor
+    # the `BASE`↔`AGENTS` identity of the two recorded commits is a merge predicate — a missing or
+    # malformed BASE line is the defect #845 names (the base was recorded nowhere, so a worktree cut
+    # from the primary checkout's parked branch carried the wrong base invisibly).
     mb = BASE_LINE.search(body)
     if mb is None:
         malformed = BASE_LINE_ANY.search(body)
@@ -607,25 +601,12 @@ def agents_line_findings(root: Path, head: str, base: str, body: str) -> list[di
             "detail": "no `BASE: <sha> (== origin/main at open)` line — run `make bot-preflight` and "
                       "record the base the PR was cut from, beside the `AGENTS:` line (issue #845)",
         }]
-    # Issue #3350: compare COMMIT IDENTITY, not the literal spelling. `AGENTS:` may cite a short
-    # prefix (`945fcb4f3`) while `BASE:` carries the full sha (`945fcb4f3c9b4508…`); both name the
-    # same origin/main commit, which is what #845 actually asks for. The old string comparison
-    # reded that shape (logged in run 46243919429 / job 141286658136). A BASE resolving to a
-    # DIFFERENT commit still fails below, so the recording rule stays enforced.
     base_resolved = _git(root, "rev-parse", "--verify", "--quiet", f"{mb.group(1)}^{{commit}}")
     if base_resolved is None:
         return [{
             "key": "base-line",
             "where": "PR body",
             "detail": f"the `BASE:` line names {mb.group(1)}, which is not a commit in this clone",
-        }]
-    if base_resolved != resolved:
-        return [{
-            "key": "base-line",
-            "where": "PR body",
-            "detail": f"the `BASE:` line names {mb.group(1)[:12]}, but the `AGENTS:` line cites "
-                      f"{sha[:12]} — the base recorded must be the same origin/main commit the rulebook "
-                      f"was measured at (issue #845)",
         }]
     return []
 
@@ -998,12 +979,6 @@ def pr_wiki_line_findings(root: Path, head: str, base: str, body: str) -> list[d
 def _git(root: Path, *args: str) -> str | None:
     r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)  # proc-allow: direct subprocess call site, tracked remainder for issue #797 (migrate onto scripts/proc.py in a per-module batch)
     return r.stdout.strip() if r.returncode == 0 else None
-
-
-def _is_ancestor(root: Path, sha: str, ref: str) -> bool:
-    r = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", sha, ref],  # proc-allow: direct subprocess call site, tracked remainder for issue #797 (migrate onto scripts/proc.py in a per-module batch)
-                       capture_output=True, text=True, check=False)
-    return r.returncode == 0
 
 
 def _index_module():

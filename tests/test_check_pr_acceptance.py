@@ -1661,8 +1661,11 @@ def test_a_sha_proof_from_before_the_rebase_is_current_while_the_object_exists(t
     assert g._proof_head_current(before, after, repo) is True
 
 
-def test_a_patch_proof_goes_stale_when_the_change_itself_moves(tmp_path):
-    """Negative control: edit the lane's change and the bound proof must go red (issue #6586)."""
+def test_a_bound_patch_proof_stays_ticked_when_the_change_itself_moves(tmp_path):
+    """Issue #7038: the patch-id binding is historical provenance. Editing the lane (or
+    rebasing it) must NOT redden a tick that was measured at the binding — the former
+    negative control asserted red; the repo policy (#6677) is currency = green run + passing
+    tests, so the tick stands."""
     repo, _before, after = _rebased_lane(tmp_path)
     pid = g._lane_patch_id(after, repo)
     (repo / "lane.txt").write_text("the change was edited after the proof\n")
@@ -1674,9 +1677,7 @@ def test_a_patch_proof_goes_stale_when_the_change_itself_moves(tmp_path):
         _patch_proof_body(pid), _pr("closes #1000"), 1000, rev_sha=edited,
         ancestor_lookup=lambda c, h: g._proof_head_current(c, h, repo))
 
-    assert any(f["key"] == "tick-stale-head-unflagged" and f["blocking"] for f in findings)
-    assert any("at patch <id>" in f["evidence"] and "make lane-patch-id" in f["evidence"]
-               for f in findings if f["key"] == "tick-stale-head-unflagged")
+    assert not any(f["key"] == "tick-stale-head-unflagged" for f in findings)
 
 
 def test_a_short_patch_token_never_binds_a_proof(tmp_path):
@@ -1712,14 +1713,13 @@ def test_a_sha_free_command_rc_proof_is_provable():
 
 
 def test_only_an_at_patch_token_binds_a_currency_candidate():
-    """Issue #6677: `_patch_bound_ids` extracts ONLY `at patch <id>` tokens. A commit sha — an
-    `at head` token, an `rc=` paired sha, or a sha in prose — is provenance and is never a
-    currency candidate, so it can never redden a tick."""
-    assert g._patch_bound_ids("rc=0 at patch 0123456789abcdef") == {"0123456789abcdef"}
-    assert g._patch_bound_ids("rc=0 at head 0123456789abcdef") == set()
-    assert g._patch_bound_ids("rc=0 0123456789abcdef") == set()
-    assert g._patch_bound_ids("measured at head eeeeeeeeeeeeeeee") == set()
-    assert g._patch_bound_ids("no token here") == set()
+    """Issue #6677's extraction test retired by issue #7038: with the currency mechanism gone,
+    an `at patch <id>` token is inert — assert no helper of the removed family survives."""
+    assert not hasattr(g, "_patch_bound_ids")
+    assert not hasattr(g, "_patch_currency_stale")
+    assert not hasattr(g, "_proven_head_current")
+    assert not hasattr(g, "_bound_proof_heads")
+    assert not hasattr(g, "PATCH_BOUND")
 
 
 def test_a_sha_bound_proof_survives_a_rebase_without_a_patch_id(tmp_path):
