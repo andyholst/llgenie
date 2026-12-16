@@ -1,8 +1,8 @@
 {
-  "nodes": 1336,
+  "nodes": 1337,
   "edges": 269,
   "linked_nodes": 188,
-  "orphans": 1148,
+  "orphans": 1149,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1150,6 +1150,7 @@
     "2026-12-15-registry-sync-trending-7141",
     "2026-12-16-freetoken-wheel-jaraco-floors-7134",
     "2026-12-16-mac-trend-pick-48gb-7173",
+    "2026-12-16-main-ruleset-apply-status-echo-7187",
     "index",
     "log"
   ],
@@ -1173,7 +1174,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2341,
+  "issues": 2343,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",

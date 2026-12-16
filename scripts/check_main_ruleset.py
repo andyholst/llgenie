@@ -187,7 +187,16 @@ def _apply(ruleset_id: str, rs: dict, send: bool, repo: str = REPO) -> str:
                              "-X", "PUT", "--input", path])
     if code != 0:
         raise RuntimeError(f"ruleset PUT failed (exit {code}): {out.strip()}")
-    return f"PUT {ruleset_id} HTTP {code}"
+    # The shell exit code is not an HTTP status - reporting `HTTP 0` on a successful PUT read as a
+    # failure during the live apply (issue #7187). The platform's own response body is the verdict:
+    # echo the rule list it returns so the success line is grounded in the platform, not the pipe.
+    try:
+        rules = json.loads(out)["rules"]
+        kinds = ", ".join(_rule_type(r) for r in rules)
+        return (f"PUT {ruleset_id} OK (HTTP 2xx) - live rules now [{kinds}]")
+    except (ValueError, KeyError, TypeError):
+        return (f"PUT {ruleset_id} submitted (exit 0); verify with `gh api repos/{repo}/rulesets/"
+                f"{ruleset_id} --jq '.rules'`")
 
 
 class _TmpJSON:

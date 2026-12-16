@@ -1,0 +1,1 @@
+| 2026-12-16 | ruleset apply success line parsed from the platform response (was fake `HTTP 0` on a live apply, #7187); two stubbed-apply tests | [2026-12-16-main-ruleset-apply-status-echo-7187.md](agent-wiki/2026-12-16-main-ruleset-apply-status-echo-7187.md) | #7187 |

@@ -185,3 +185,26 @@ def _run(args: list[str]):
         [sys.executable, str(Path(__file__).resolve().parent.parent / "scripts" / "check_main_ruleset.py"), *args],
         capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
+
+def test_apply_reports_platform_rules_not_the_shell_exit_code(monkeypatch):
+    """issue #7187: the old line read `PUT <id> HTTP 0` on a successful apply because it printed
+    the shell exit code as an HTTP status. The success line must name the platform's own response."""
+    import json as _json
+    ruleset = {"name": "main", "enforcement": "active", "conditions": {}, "rules": [{"type": "deletion"}]}
+    live = _json.dumps({"rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
+                                  {"type": "required_status_checks"}]})
+    monkeypatch.setattr(rs, "_gh_api", lambda args: (0, live))
+    msg = rs._apply("24862727", ruleset, send=True)
+    assert "OK" in msg and "HTTP 0" not in msg
+    assert "deletion" in msg and "required_status_checks" in msg
+
+
+def test_apply_raises_on_a_nonzero_api_exit(monkeypatch):
+    import json as _json
+    ruleset = {"name": "main", "enforcement": "active", "conditions": {}, "rules": []}
+    monkeypatch.setattr(rs, "_gh_api", lambda args: (22, b'{"message": "Not Found"}'))
+    import pytest
+    with pytest.raises(RuntimeError) as exc:
+        rs._apply("24862727", ruleset, send=True)
+    assert "22" in str(exc.value)
+
