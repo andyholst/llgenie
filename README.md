@@ -451,6 +451,13 @@ make check-conflict-markers   # CI: fail when a tracked file carries a git confl
                               # and a stale one fails. Runs in `ci-unit` (issue #5040)
 make conflict-markers-report  # show every tracked file carrying a conflict marker and every stale
                               # allowlist exception (issue #5040)
+make lane-rebase-heal         # host: one command from "main moved" to "gates green" — rebase onto
+                              # origin/main, auto-resolve ONLY machine-rendered conflicts (CHANGES.md,
+                              # agent-wiki/log.md, agent-wiki/entities/*, data/wiki-graph*,
+                              # docs/FLEET-SOP.md) to the main side, re-render the derived roster in
+                              # the mandated order, then run the fast gates; a source-file conflict
+                              # stops with the rebase state preserved and the filename named.
+                              # `DRY=1` prints the plan and mutates nothing (issue #7171)
 make wiring-report            # show how every test/script is wired (which target, whether CI runs it)
 make ci-monitor               # host: print the CI monitor incident snapshot — completed main runs
                               # concluding failure/cancelled/timed_out (within the age window), open

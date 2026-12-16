@@ -69,6 +69,9 @@ profile-drift: ## Fail when a tree copy is a PREFIX of the live rulebook (issue 
 lane-preflight: install-push-guard ## Run the FAST gates before a host lane pushes, printing one line per gate and a final verdict; imports FAST_GATES from issue_bot_gates.py (one list) and refuses a dirty tree so the verdict describes the would-be-pushed head (issue #1058)
 	python3 scripts/lane_preflight.py run
 
+lane-rebase-heal: ## One command from "main moved" to "gates green": rebase onto origin/main, auto-resolve ONLY machine-rendered conflicts to the main side, re-render the derived roster in the mandated order, then run the fast gates; any source-file conflict stops with the rebase state preserved and the filename named; DRY=1 prints the plan and mutates nothing (issue #7171)
+	python3 scripts/lane_rebase.py $(if $(DRY),--dry,)
+
 _agent-shell-keys-check: # (internal) the probe, run INSIDE the agent image by the public target
 	python3 scripts/agent_shell_keys_check.py $(AGENT_SHELL_CHECK_KEYS)
 

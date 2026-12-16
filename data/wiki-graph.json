@@ -1,8 +1,8 @@
 {
-  "nodes": 1327,
+  "nodes": 1328,
   "edges": 261,
   "linked_nodes": 182,
-  "orphans": 1145,
+  "orphans": 1146,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1146,6 +1146,7 @@
     "2026-12-13-top-tier-existence-only-6901",
     "2026-12-15-auto-merge-blocked-context-breakdown-7169",
     "2026-12-15-fleet-map-preflight-render-7167",
+    "2026-12-15-lane-rebase-heal-7171",
     "2026-12-15-registry-sync-trending-7141",
     "index",
     "log"
@@ -1170,7 +1171,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2323,
+  "issues": 2325,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",

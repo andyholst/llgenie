@@ -167,6 +167,7 @@
       "engine_pins_await",
       "head_check_rows",
       "lane_preflight",
+      "lane_rebase",
       "loop_harness",
       "make_help",
       "post_merge_live_check",
