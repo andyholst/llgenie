@@ -13,7 +13,9 @@ def test_every_gate_in_the_roster_is_classified():
     # Given the ci-unit roster
     gates = [gate_tiers.gate_name(e) for e in gate_tiers.roster()]
     # Then each gate is in exactly one tier and the guard is green on the committed tree
-    unclassified = [g for g in gates if g not in gate_tiers.PR_LOCAL and g not in gate_tiers.AMBIENT]
+    unclassified = [g for g in gates
+                    if g not in gate_tiers.PR_LOCAL and g not in gate_tiers.AMBIENT
+                    and g not in gate_tiers.HOST_STATE]
     assert not unclassified, f"unclassified gates: {unclassified}"
     assert gate_tiers.findings() == []
 
@@ -86,6 +88,58 @@ def test_ci_unit_selects_the_sequence_the_tier_selects(monkeypatch):
     # When the pr tier is asked for its sequence, and the main tier is asked for nothing special
     assert ci_unit.tier_sequence("pr") == ("make test-unit", "make check-wiring")
     assert ci_unit.tier_sequence("main") == ci_unit.MAKE_SEQUENCE
+
+
+def test_the_launcher_gate_is_host_state_not_ambient():
+    # Given the gate that reads this machine's ~/bin launcher scripts (issue #6577)
+    # Then it is classified host-state, no longer ambient, and never runs in a PR lane
+    assert "check-engine-launchers" in gate_tiers.HOST_STATE
+    assert "check-engine-launchers" not in gate_tiers.AMBIENT
+    seq = gate_tiers.sequence("pr", changed=set())
+    assert "make check-engine-launchers" not in seq
+
+
+def _fake_make(monkeypatch, fail_gate: str, rc: int = 2):
+    calls: list[str] = []
+
+    def fake_run(argv, **kw):
+        calls.append(" ".join(argv))
+        code = rc if fail_gate in " ".join(argv) else 0
+        return type("Proc", (), {"returncode": code})()
+
+    monkeypatch.setattr(gate_tiers.subprocess, "run", fake_run)
+    return calls
+
+
+def test_a_host_state_failure_warns_without_redding_the_battery(monkeypatch, capsys):
+    # Given the ambient battery where only the launcher gate fails (stale ~/bin scripts)
+    calls = _fake_make(monkeypatch, "check-engine-launchers")
+    monkeypatch.delenv("STRICT", raising=False)
+    # When the battery runs
+    rc = gate_tiers.run_ambient()
+    # Then the launcher gate was still exercised, the drift is named as a host-state WARN, and the
+    # battery exits zero because no repo gate failed
+    assert any("check-engine-launchers" in c for c in calls)
+    assert "[host-state] WARN" in capsys.readouterr().out
+    assert rc == 0
+
+
+def test_strict_makes_the_same_drift_red(monkeypatch):
+    # Given the identical battery with STRICT=1
+    _fake_make(monkeypatch, "check-engine-launchers", rc=3)
+    monkeypatch.setenv("STRICT", "1")
+    # Then the host-state failure carries the exit code again
+    assert gate_tiers.run_ambient() == 3
+
+
+def test_a_stale_host_state_entry_is_a_finding(monkeypatch):
+    # Given a host-state entry for a gate that is no longer in the roster
+    host = dict(gate_tiers.HOST_STATE)
+    host["check-a-gate-that-went-away"] = "gone"
+    monkeypatch.setattr(gate_tiers, "HOST_STATE", host)
+    # Then the guard names it
+    assert any("STALE: check-a-gate-that-went-away" in p and "host-state" in p
+               for p in gate_tiers.findings())
 
 
 def test_the_pr_tier_is_a_strict_subset_of_the_roster():

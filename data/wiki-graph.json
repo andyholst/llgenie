@@ -1,7 +1,7 @@
 {
-  "nodes": 1333,
-  "edges": 266,
-  "linked_nodes": 186,
+  "nodes": 1334,
+  "edges": 267,
+  "linked_nodes": 187,
   "orphans": 1147,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -1172,7 +1172,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2333,
+  "issues": 2335,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -2411,6 +2411,7 @@
         "SCHEMA"
       ],
       "in": [
+        "2026-12-16-host-state-gate-class-6577",
         "2026-12-16-wiki-lookup-build-dir-denominator-7175"
       ]
     },
@@ -2490,6 +2491,13 @@
       "out": [
         "2026-12-09-bump-pin-exception-6544",
         "2026-12-09-engine-bump-pin-hold-6546"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-16-host-state-gate-class-6577",
+      "out": [
+        "2026-12-09-ci-gate-tiers-6575"
       ],
       "in": []
     },

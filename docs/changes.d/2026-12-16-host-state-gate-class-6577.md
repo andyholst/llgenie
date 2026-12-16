@@ -1,0 +1,1 @@
+| 2026-12-16 | `scripts/gate_tiers.py` gains the `HOST_STATE` tier: `make main-freshness` warns (never reds) on machine-state gates like `check-engine-launchers`, `STRICT=1` restores red, and `make check-gate-tiers` guards the third tier (issue #6577, PR #7190) | [2026-12-16-host-state-gate-class-6577.md](agent-wiki/2026-12-16-host-state-gate-class-6577.md) | #6577 |

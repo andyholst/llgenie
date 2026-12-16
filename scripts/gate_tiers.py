@@ -13,7 +13,7 @@ is concentrated in a handful of gates (`guard` 26, `scope` 20, `check-pr-accepta
   to main the denominator moves, and a lane cut from an older main reddens on a gate whose input it
   never touched.
 
-So the roster is split in two:
+So the roster is split by what a lane can actually answer for:
 
   PR_LOCAL   a gate whose inputs are inside the lane's own diff (tests, hygiene, wiring, workflow
              shape, PR-body rules). Runs in every lane.
@@ -125,7 +125,6 @@ AMBIENT: dict[str, str] = {
     "check-engine-docs": "the docs table must name every mapper engine (#3444): its denominator is the whole roster",
     "engine-headroom-report": "the per-cell disk floor is derived from every committed base image (#6341)",
     "check-engine-headroom": "the same derived floor, failed against every cell (#6341)",
-    "check-engine-launchers": "the launcher census reads every generated engine launcher",
     "check-engine-pins-published": "asks GHCR which tags the fleet repin actually published; the live registry moves independently of this lane (#3051)",
     "check-model-links": "the model link census walks the whole registry and docs tree",
     "check-architecture-census": "the architecture census counts every make target and script in the repo",
@@ -153,6 +152,14 @@ AMBIENT: dict[str, str] = {
     "check-skill-code-parity": "the skill/code parity scan walks the whole agents tree",
     "check-portal-tags": "the identity tag set is a fleet-wide shape check (#6240)",
     "portal-tags-report": "the same census, printed (#6240)",
+}
+
+#: Gates whose verdict depends on MACHINE STATE, not on any committed repo content (#6577).
+#: They run in `make main-freshness` but a failure there prints a WARN and cannot set the exit
+#: code, because a lane has nothing in its diff to change; `STRICT=1` audits them red. The
+#: PR-lane sequence never includes them.
+HOST_STATE: dict[str, str] = {
+    "check-engine-launchers": "the gate compares this host's ~/bin/llgenie-engine-* scripts against the committed plan; on a fresh checkout there are no launchers and every row is informational (#6577, launcher drift is host work per #842)",
 }
 
 #: Paths that qualify as a denominator for scope derivation.
@@ -257,13 +264,16 @@ def findings() -> list[str]:
     problems: list[str] = []
     gates = [gate_name(e) for e in roster()]
     for gate in gates:
-        if gate not in PR_LOCAL and gate not in AMBIENT:
-            problems.append(f"UNCLASSIFIED: {gate} is in the ci-unit roster but in neither tier")
+        if gate not in PR_LOCAL and gate not in AMBIENT and gate not in HOST_STATE:
+            problems.append(f"UNCLASSIFIED: {gate} is in the ci-unit roster but in no tier")
     for gate in AMBIENT:
         if gate not in gates:
             problems.append(f"STALE: {gate} is classified ambient but is no longer in the roster")
         if not scope_of(gate):
             problems.append(f"NO-SCOPE: {gate} is ambient but no repo path can be derived from its recipe")
+    for gate in HOST_STATE:
+        if gate not in gates:
+            problems.append(f"STALE: {gate} is classified host-state but is no longer in the roster")
     workflow = (REPO / WORKFLOW).read_text() if (REPO / WORKFLOW).exists() else ""
     if "GATE_TIER" not in workflow:
         problems.append(f"UNWIRED: {WORKFLOW} does not pass GATE_TIER to the unit lane")
@@ -276,15 +286,26 @@ def findings() -> list[str]:
 
 
 def run_ambient() -> int:
-    """`make main-freshness`: run every ambient gate, fail-fast, name the failing one."""
-    seq = [e for e in roster() if gate_name(e) in AMBIENT]
+    """`make main-freshness`: run every ambient gate, fail-fast, name the failing one (#6577).
+
+    HOST-STATE gates ride along but their verdict is a WARN by default: the machine state a
+    lane cannot change must not red the battery meant to measure repo drift. `STRICT=1` makes
+    them red again for a host that wants the full audit."""
+    strict = os.environ.get("STRICT") == "1"
+    seq = [e for e in roster() if gate_name(e) in AMBIENT or gate_name(e) in HOST_STATE]
     make = os.environ.get("MAKE") or "make"
+    warned = 0
     for i, entry in enumerate(seq, 1):
         rc = subprocess.run([make, *entry.split()[1:]], cwd=str(REPO)).returncode  # proc-allow: the ambient battery mirrors ci_unit.py, tracked for issue #797
         if rc != 0:
+            if gate_name(entry) in HOST_STATE and not strict:
+                print(f"[host-state] WARN {entry} (rc={rc}) is machine state, not repo drift: act on the host (e.g. `make engine-launchers`), or re-run with STRICT=1 (#6577)")
+                warned += 1
+                continue
             print(f"[main-freshness] FAILED step {i}/{len(seq)}: {entry} (rc={rc})", file=sys.stderr)
             return rc
-    print(f"[main-freshness] OK - {len(seq)} ambient gates green")
+    tail = f", {warned} host-state warning(s) not counted" if warned else ""
+    print(f"[main-freshness] OK - {len(seq)} ambient gates checked{tail}")
     return 0
 
 
@@ -298,11 +319,14 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "report":
         gates = [gate_name(e) for e in roster()]
         ambient = [g for g in gates if g in AMBIENT]
+        host = [g for g in gates if g in HOST_STATE]
         print(f"[gate-tiers] {len(gates)} gates in the ci-unit roster: "
-              f"{len(gates) - len(ambient)} PR-local, {len(ambient)} ambient")
+              f"{len(gates) - len(ambient) - len(host)} PR-local, {len(ambient)} ambient, {len(host)} host-state")
         for gate in ambient:
             scope = sorted(scope_of(gate))
             print(f"  ambient {gate}: {', '.join(scope[:6])}{' ...' if len(scope) > 6 else ''}")
+        for gate in host:
+            print(f"  host-state {gate}: {HOST_STATE[gate]}")
         return 0
 
     if a.command == "check":
