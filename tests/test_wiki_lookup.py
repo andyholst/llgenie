@@ -102,6 +102,19 @@ def test_check_passes_on_a_current_corpus(checkout: Path):
     assert rc == 0
 
 
+def test_a_dotdir_build_artifact_is_not_a_note(checkout: Path):
+    # Given the rendered index build artifact appears inside the wiki as a dot-directory
+    build = checkout / "agent-wiki" / ".build"
+    build.mkdir()
+    (build / "index.md").write_text("# Generated index\nA build artifact, not a note.\n")
+    # When the gate runs against the graph that never saw it
+    rc = wl.main(["check", "--wiki", str(checkout / "agent-wiki"),
+                  "--probe", "preflight", "--probe", "gate"])
+    # Then the denominator ignores the artifact and the gate stays green (issue #7175)
+    assert rc == 0
+    assert ".build/index.md" not in [p.as_posix() for p in wl.notes(checkout / "agent-wiki")]
+
+
 def test_check_reds_when_the_committed_graph_is_stale(checkout: Path, capsys):
     # Given a graph that no longer matches the notes on disk
     graph = json.loads((checkout / "data" / "wiki-graph.json").read_text())

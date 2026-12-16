@@ -84,7 +84,8 @@ def notes(root: Path) -> list[Path]:
     """Every note under the wiki root. Only the path *below* the root is filtered, so a fixture
     corpus that lives inside a hidden scratch directory is still a corpus (issue #6572)."""
     return sorted(p for p in root.rglob("*.md")
-                  if not any(part in SKIP_DIRS for part in p.relative_to(root).parts))
+                  if not any(part in SKIP_DIRS or part.startswith(".")
+                             for part in p.relative_to(root).parts))
 
 
 def frontmatter(text: str) -> dict[str, str]:

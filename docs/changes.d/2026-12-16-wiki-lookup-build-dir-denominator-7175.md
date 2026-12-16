@@ -1,0 +1,1 @@
+| 2026-12-16 | `make check-wiki-lookup` ignores dot-dir build artifacts (`agent-wiki/.build/`) in its note denominator, so rendered lane hosts stop reddening (issue #7175, PR #7178) | [2026-12-16-wiki-lookup-build-dir-denominator-7175.md](agent-wiki/2026-12-16-wiki-lookup-build-dir-denominator-7175.md) | #7175 |

@@ -1,7 +1,7 @@
 {
-  "nodes": 1330,
-  "edges": 261,
-  "linked_nodes": 182,
+  "nodes": 1331,
+  "edges": 262,
+  "linked_nodes": 183,
   "orphans": 1148,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
@@ -1173,7 +1173,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2330,
+  "issues": 2332,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -2404,7 +2404,9 @@
         "2026-12-06-wiki-graph-nodes-and-gate",
         "SCHEMA"
       ],
-      "in": []
+      "in": [
+        "2026-12-16-wiki-lookup-build-dir-denominator-7175"
+      ]
     },
     {
       "note": "2026-12-09-engine-bump-pin-hold-6546",
@@ -2473,6 +2475,13 @@
       "out": [
         "2026-11-02-litert-bump",
         "2026-12-09-engine-bump-pin-hold-6546"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-16-wiki-lookup-build-dir-denominator-7175",
+      "out": [
+        "2026-12-09-ci-gate-tiers-6575"
       ],
       "in": []
     },
