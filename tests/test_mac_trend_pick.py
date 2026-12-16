@@ -209,9 +209,17 @@ def test_flash_next_on_48gb_says_tensorfold_needs_more_memory(tmp_path):
     rows = _offer(tmp_path, MAC_GB)
     budget = mp.weight_budget_gb(MAC_GB, True, MAC_GB, "metal") * 2**30
 
-    # When the rows TensorFold has checkpoints for are examined
-    with_tf = [r for r in rows
-               if (smallest := mp.tensorfold_smallest(r["model"])) and smallest["size"] > budget]
+    # When the rows where NO format fits are examined: both the smallest TensorFold
+    # MLX and the smallest GGUF must exceed the budget — the pick logic reads the
+    # GGUF weights through the same helpers, so a GGUF-small quant on an MLX-huge
+    # row is installable (llama.cpp) and does not carry the scenario (#7173).
+    with_tf = []
+    for r in rows:
+        if not (smallest := mp.tensorfold_smallest(r["model"])) or smallest["size"] <= budget:
+            continue
+        weights = mp.gguf_weights(mp.gguf_repo(r["model"]) or "")
+        if weights and min(w["size"] for w in weights) > budget:
+            with_tf.append(r)
 
     # Then at least one is listed, not pickable, and says why in the contract's words
     assert with_tf, "no TensorFold checkpoint exceeds a 48 GB Mac's budget in this store"
