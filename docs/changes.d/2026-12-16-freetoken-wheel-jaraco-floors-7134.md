@@ -1,0 +1,1 @@
+| 2026-12-16 | freetoken skill rocm install list raises wheel to >=0.46.2 and jaraco.context to >=6.1.0 (trivy CVE-2026-24049, CVE-2026-23949; #7134, #7133) — params regenerated; rebuild+re-scan is the engine lane's arm | [2026-12-16-freetoken-wheel-jaraco-floors-7134.md](agent-wiki/2026-12-16-freetoken-wheel-jaraco-floors-7134.md) | #7134 |

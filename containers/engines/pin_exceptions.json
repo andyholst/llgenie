@@ -29,9 +29,9 @@
       "variant": "cuda"
     },
     {
-      "line": "python3 -m pip install --no-cache-dir setuptools wheel",
+      "line": "python3 -m pip install --no-cache-dir setuptools 'wheel>=0.46.2' 'jaraco.context>=6.1.0'",
       "owner": "freetoken/rocm image",
-      "reason": "Bare setuptools and wheel resolve at image build time; both are explicitly out of SBOM scope and owned by this image.",
+      "reason": "Security constraint floors for CVE-2026-24049 (wheel 0.45.1 in the rocm/pytorch base) and CVE-2026-23949 (jaraco.context 5.3.0), issues #7134/#7133; the >= floors are the point, not unpinned drift.",
       "source": "containers/engines/params/freetoken.json",
       "variant": "rocm"
     },

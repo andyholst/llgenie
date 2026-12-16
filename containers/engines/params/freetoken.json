@@ -64,7 +64,7 @@
         "test -d /opt/llgenie/engines/freetoken/src/.git || git clone https://github.com/FlashML-org/FreeToken.git /opt/llgenie/engines/freetoken/src",
         "git -C /opt/llgenie/engines/freetoken/src fetch origin main && git -C /opt/llgenie/engines/freetoken/src checkout -q 555efd89447232a555e05d187256b76a51c1aaa0",
         "python3 -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/rocm7.2 'torch==2.11.*'",
-        "python3 -m pip install --no-cache-dir setuptools wheel",
+        "python3 -m pip install --no-cache-dir setuptools 'wheel>=0.46.2' 'jaraco.context>=6.1.0'",
         "cd /opt/llgenie/engines/freetoken/src && ROCM_HOME=/opt/rocm CUDA_HOME=/opt/rocm PYTORCH_ROCM_ARCH='gfx1100;gfx1101;gfx1102;gfx1103;gfx1200;gfx1201' FREETOKEN_ROCM_ARCH='gfx1100;gfx1101;gfx1102;gfx1103;gfx1200;gfx1201' python3 -m pip install --no-cache-dir --no-build-isolation -e ."
       ],
       "env": {},

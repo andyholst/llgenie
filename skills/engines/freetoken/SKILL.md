@@ -44,7 +44,10 @@ install:
     - "git -C {src} fetch origin main && git -C {src} checkout -q 555efd89447232a555e05d187256b76a51c1aaa0"
     # FreeToken needs torch>=2.11,<2.12 (ROCm wheel, preinstalled for --no-build-isolation)
     - "python3 -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/rocm7.2 'torch==2.11.*'"
-    - "python3 -m pip install --no-cache-dir setuptools wheel"
+    # security(#7134, #7133): the rocm/pytorch base's toolchain ships wheel 0.45.1
+    # (CVE-2026-24049) and jaraco.context 5.3.0 (CVE-2026-23949); the floors here raise
+    # both in the image env so the rebuilt digest clears the scan.
+    - "python3 -m pip install --no-cache-dir setuptools 'wheel>=0.46.2' 'jaraco.context>=6.1.0'"
     - "cd {src} && ROCM_HOME=/opt/rocm CUDA_HOME=/opt/rocm PYTORCH_ROCM_ARCH='{gpu_targets}' FREETOKEN_ROCM_ARCH='{gpu_targets}' python3 -m pip install --no-cache-dir --no-build-isolation -e ."
 binary: "ft"
 binary_flags: ["--version", "--help"]   # ft answers --version (detect) and --help
