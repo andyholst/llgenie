@@ -38,6 +38,8 @@ if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
 import bot_claims  # noqa: E402  the shared claim protocol (issues #279/#285)
+import bot_preflight  # noqa: E402  the ONE stamp authority (#2050) — #7288 re-stamps after push
+import proc  # noqa: E402  the ONE subprocess policy (#797) for the guarded seam call
 
 from scripts.engine_bump_sync import (
     UPSTREAM_SLUG,
@@ -168,6 +170,63 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
+def restamp_after_push(pr, repo: str, run_git, log) -> str:
+    """Re-stamp the body's `AGENTS:`/`BASE:` pair after a successful rebase+push (issue #7288).
+
+    The measured defect: this lane force-pushed rebased heads but never touched the bodies, so
+    the `AGENTS:` sha named the PREVIOUS head; once GitHub's clone GC'd the orphan,
+    `scope/check-pr-agents-line` reddened every bump lane at once (run 49837129901, five lanes).
+    Measure through the ONE stamp authority (`bot_preflight.stamp_body`) at
+    `git merge-base origin/main <new head>` — a main-reachable commit that stays reachable
+    through any further force-push — and write only through the guarded seam
+    (`scripts/pr_body_write.py`, issue #2131). A refused stamp or refused write is tallied,
+    logged, and NEVER rolls back the rebase that already landed.
+    """
+    import tempfile  # noqa: PLC0415  same-module-only use of a stdlib tempfile
+
+    n = pr["number"]
+    live = api(f"/pulls/{n}")
+    if not isinstance(live, dict) or not live.get("body"):
+        log(f"  PR#{n}: could not re-read the live body — left unstamped (fail closed)")
+        return "unrestamped"
+    mb = run_git("merge-base", "origin/main", live["head"]["sha"])
+    mb_sha = (mb.stdout or "").strip()
+    if mb.returncode != 0 or not mb_sha:
+        log(f"  PR#{n}: could not measure the merge-base with origin/main — left unstamped")
+        return "unrestamped"
+    show = run_git("show", f"{mb_sha}:AGENTS.md")
+    if show.returncode != 0 or not show.stdout:
+        log(f"  PR#{n}: could not read AGENTS.md at {mb_sha[:9]} — left unstamped")
+        return "unrestamped"
+    text = show.stdout
+    record = {
+        "main": mb_sha,
+        "agents_bytes": len(text.encode()),
+        "agents_lines": len(text.splitlines()),
+    }
+    try:
+        stamped = bot_preflight.stamp_body(live["body"], record)
+    except Exception as exc:  # bot_preflight.PreflightError — the authority refuses a bad pair
+        log(f"  PR#{n}: the stamp authority refused ({exc}); the live body stands")
+        return "unrestamped"
+    tmp = tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8")
+    tmp.write(stamped)
+    tmp.close()
+    try:
+        out = proc.run_checked([sys.executable, os.path.join(_SCRIPTS, "pr_body_write.py"),
+                                "--repo", UPSTREAM_SLUG, "--pr", str(n), "--new", tmp.name])
+    except proc.ProcError as exc:
+        log(f"  PR#{n}: the guarded seam refused the re-stamp write ({exc}); the live body stands")
+        return "unrestamped"
+    finally:
+        os.unlink(tmp.name)
+    if "no write:" in out:
+        log(f"  PR#{n}: the live body already carries the merge-base stamp; nothing written")
+    else:
+        log(f"  PR#{n}: re-stamped to {mb_sha[:9]} (merge-base with origin/main)")
+    return "restamped"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dry", action="store_true", help="print what would be done, push nothing")
@@ -180,6 +239,7 @@ def main() -> int:
         return 0
 
     rebased = 0
+    restamped = 0
     for pr in prs:
         n = pr["number"]
         ref = pr["head"]["ref"]
@@ -211,10 +271,13 @@ def main() -> int:
         release(n, ok)
         if ok:
             rebased += 1
+            if restamp_after_push(pr, args.repo, lambda *a: run_git(args.repo, *a), log) == "restamped":
+                restamped += 1
             log(f"  PR#{n} ({ref}): rebased; CI will re-run")
         else:
             log(f"  PR#{n} ({ref}): rebase failed (conflict or push error) — left for a human")
-    log(f"[engine-bump-rebase] done: {rebased} rebased, {len(prs)} open engine-bump PRs")
+    log(f"[engine-bump-rebase] done: {rebased} rebased ({restamped} re-stamped), "
+        f"{len(prs)} open engine-bump PRs")
     return 0
 
 

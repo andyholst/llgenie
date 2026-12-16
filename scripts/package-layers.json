@@ -689,6 +689,16 @@
       "reason": "SECRET_VARS lives once in the gate's module; the redactor reads that set rather than keeping a second roster (issue #379)."
     },
     {
+      "from": "engine_bump_rebase",
+      "to": "bot_preflight",
+      "reason": "bot_preflight is the ONE AGENTS:/BASE: stamp authority (issue #2050); the bump rebase lane re-stamps PR bodies after its push through the same seam so bodies and gate never disagree (issue #7288)."
+    },
+    {
+      "from": "engine_bump_rebase",
+      "to": "proc",
+      "reason": "scripts/proc.py is the ONE subprocess policy seam (issue #797); the bump rebase lane writes the re-stamped PR body through the guarded seam CLI only via it (issue #7288)."
+    },
+    {
       "from": "security_bot",
       "to": "bot_preflight",
       "reason": "bot_preflight is the ONE AGENTS:/BASE: stamp authority (issue #2050); the security-bot opens its PR through the same seam every other producer uses."

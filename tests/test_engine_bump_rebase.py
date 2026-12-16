@@ -308,3 +308,105 @@ class TestWorkflowYaml:
         assert "No module named 'scripts'" not in proc.stderr
         assert proc.returncode == 0
         assert "[engine-bump-rebase] no open engine-bump PRs" in proc.stdout
+
+
+class _Git:
+    """Stub git runner returning canned CompletedProcess-like results per subcommand."""
+    def __init__(self, outputs: dict):
+        self.outputs = outputs
+        self.calls = []
+
+    def __call__(self, *args):
+        self.calls.append(args)
+        key = args[0]
+        out = self.outputs.get(key, ("", 0))
+        stdout, code = (out, 0) if isinstance(out, str) else out
+        return type("CP", (), {"stdout": stdout, "returncode": code})()
+
+
+class TestRestampAfterPush(TestMain):
+    """issue #7288: the rebase lane must re-stamp AGENTS:/BASE: after a successful push."""
+
+    def test_the_loop_restamps_after_a_successful_rebase_only(self, monkeypatch, capsys):
+        # Given a behind bump PR whose sync succeeds
+        synced = self._patch(monkeypatch, [_pr(202, behind=True)])
+        stamped = []
+        monkeypatch.setattr(ebr, "restamp_after_push",
+                            lambda pr, repo, run_git, log: stamped.append(pr["number"]) or "restamped")
+        monkeypatch.setattr(ebr.sys, "argv", ["engine_bump_rebase.py"])
+        # When the entrypoint runs
+        rc = ebr.main()
+        # Then the rebased PR is re-stamped once and tallied
+        assert rc == 0 and synced == [202] and stamped == [202]
+        out = capsys.readouterr().out
+        assert "(1 re-stamped)" in out, out
+
+    def test_an_up_to_date_pr_is_never_restamped(self, monkeypatch, capsys):
+        # Given a NOT-behind bump PR
+        synced = self._patch(monkeypatch, [_pr(202, behind=False)])
+        stamped = []
+        monkeypatch.setattr(ebr, "restamp_after_push",
+                            lambda pr, repo, run_git, log: stamped.append(pr["number"]) or "restamped")
+        monkeypatch.setattr(ebr.sys, "argv", ["engine_bump_rebase.py"])
+        assert ebr.main() == 0
+        assert synced == [] and stamped == [], f"skipped PR must not be re-stamped: {synced} {stamped}"
+
+    def test_a_successful_rebase_with_a_refused_write_stays_rebased(self, monkeypatch, capsys):
+        # Given a behind bump PR whose sync succeeds but whose guarded seam refuses the write
+        synced = self._patch(monkeypatch, [_pr(202, behind=True)])
+        def refuse(*a, **k):
+            raise ebr.proc.ProcError(["pr_body_write.py"], 1, "", "refused by guard")
+        monkeypatch.setattr(ebr.proc, "run_checked", refuse)
+        monkeypatch.setattr(ebr, "api", lambda path: {"state": "open", "merged": False,
+                                                "body": "old", "head": {"sha": "h" * 40}})
+        git = _Git({"merge-base": "b" * 40, "show": "# AGENTS.md\n"})
+        monkeypatch.setattr(ebr, "run_git", lambda repo, *a, **k: git(*a))
+        monkeypatch.setattr(ebr.sys, "argv", ["engine_bump_rebase.py"])
+        # When the entrypoint runs, it reports the refusal but never rolls back or fails
+        rc = ebr.main()
+        out = capsys.readouterr().out
+        assert rc == 0, out
+        assert "rebased" in out and "refused" in out, out
+        assert "(0 re-stamped)" in out, out
+
+    def test_happy_path_rewrites_the_pair_to_the_merge_base(self, monkeypatch):
+        # Given a live body citing an AGENTS sha the force-push orphaned
+        old = ("Body prose.\nAGENTS: 1f4a09324 72663b 1051l\nBASE: 010ea8d9 (== origin/main at open)\n")
+        monkeypatch.setattr(ebr, "api", lambda path: {"body": old, "head": {"sha": "n" * 40}})
+        mb = "a" * 40
+        git = _Git({"merge-base": mb, "show": "# AGENTS.md\nsecond line\n"})
+        seen = {}
+        def fake_run_checked(cmd, **k):
+            seen["cmd"] = cmd
+            seen["new"] = Path(cmd[cmd.index("--new") + 1]).read_text(encoding="utf-8")
+            return "wrote PR #202 body via seam"
+        monkeypatch.setattr(ebr.proc, "run_checked", fake_run_checked)
+        # When the post-push re-stamp runs
+        state = ebr.restamp_after_push({"number": 202}, "/repo", git, lambda m: None)
+        # Then it re-stamps through the authority onto the merge-base pair, dropping the orphan
+        assert state == "restamped"
+        assert seen["new"].count("AGENTS:") == 1 and seen["new"].count("BASE:") == 1
+        assert "1f4a09324" not in seen["new"]
+        assert re.search(rf"^AGENTS: {mb} \d+b \d+l$", seen["new"], re.MULTILINE)
+        assert seen["cmd"][0] == ebr.sys.executable and "pr_body_write.py" in seen["cmd"][1]
+        assert "--pr" in seen["cmd"] and "202" in seen["cmd"]
+
+    def test_unreadable_live_body_leaves_the_body_alone(self, monkeypatch):
+        # Given a live PR read that fails
+        monkeypatch.setattr(ebr, "api", lambda path: None)
+        # When the re-stamp runs, it fails closed without touching anything
+        state = ebr.restamp_after_push({"number": 202}, "/repo", _Git({}), lambda m: None)
+        assert state == "unrestamped"
+
+    def test_the_authority_refuses_a_non_hex_merge_base(self, monkeypatch):
+        # Given a merge-base that resolves to a non-hex sha (authority refuses)
+        monkeypatch.setattr(ebr, "api", lambda path: {"body": "old", "head": {"sha": "n" * 40}})
+        git = _Git({"merge-base": "z" * 40, "show": "# AGENTS.md\n"})
+        called = {"seam": False}
+        def fake(cmd, **k):
+            called["seam"] = True
+            return "wrote"
+        monkeypatch.setattr(ebr.proc, "run_checked", fake)
+        # When the re-stamp runs, the authority's refusal is tallied and the seam never fires
+        state = ebr.restamp_after_push({"number": 202}, "/repo", git, lambda m: None)
+        assert state == "unrestamped" and not called["seam"]
