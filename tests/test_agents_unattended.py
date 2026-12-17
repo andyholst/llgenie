@@ -18,10 +18,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 from scripts import check_agent_skills as guard
+from workflow_file import workflow_text  # issue #1: reads the .bak lane when disabled
 
 MAKEFILE = (REPO / "Makefile").read_text()
 CONTRACT = (REPO / ".hermes" / "skills" / "bot-unattended" / "SKILL.md").read_text()
-WORKFLOW = (REPO / ".github" / "workflows" / "issue-bot.yml").read_text()
+WORKFLOW = workflow_text("issue-bot.yml")
 
 
 def test_the_unattended_contract_states_the_rule_and_the_failure_mode():

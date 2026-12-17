@@ -20,8 +20,9 @@ from scripts.engine_cell_headroom import (
     runner_label,
     size_class,
 )
+from workflow_file import workflow_text  # issue #1: reads the .bak lane when disabled
 
-WORKFLOW = pathlib.Path(".github/workflows/engine-build.yml").read_text(encoding="utf-8")
+WORKFLOW = workflow_text("engine-build.yml")
 
 
 def test_an_oversized_prebuilt_base_gets_the_oversized_floor() -> None:

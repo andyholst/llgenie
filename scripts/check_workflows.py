@@ -1354,6 +1354,13 @@ def check_ghcr_publish_credential(root: Path = REPO_ROOT) -> list[dict]:
 
 
 def findings(root: Path = REPO_ROOT) -> list[dict]:
+    # disable-fork-pipeline-execution (issue #1): with every lane renamed to
+    # `.yml.bak` there are zero discoverable workflows and GitHub starts nothing
+    # from a push/PR/schedule event. The roster-vs-tree checks below are vacuous
+    # by design in that state (spec: pipeline-execution-gating); re-enabling a
+    # lane is the deliberate act tracked by issue #2.
+    if not list((root / ".github" / "workflows").glob("*.yml")):
+        return []
     return (check_expressions(root) + check_newlines(root) + check_workflow_names(root)
             + check_workflow_run_refs(root) + check_workflow_run_coverage(root)
             + check_security_exemption_count(root)

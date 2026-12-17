@@ -176,6 +176,11 @@ def _uses_agent(wf: dict) -> list[str]:
 
 def check(root: pathlib.Path) -> list[str]:
     findings: list[str] = []
+    # disable-fork-pipeline-execution (issue #1): zero discoverable workflows means
+    # the roster-vs-tree staleness checks have nothing to compare against — vacuous
+    # by design until a lane is deliberately re-enabled (issue #2).
+    if not list((root / ".github" / "workflows").glob("*.yml")):
+        return findings
     try:
         workflows, bad = _load_workflows(root)
     except FileNotFoundError as exc:

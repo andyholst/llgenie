@@ -34,8 +34,9 @@ sys.path.insert(0, str(REPO / "scripts"))
 import issue_implementer as ii  # noqa: E402
 
 from conftest import makefiles_text  # noqa: E402  (the include-resolving Makefile reader)
+from workflow_file import workflow_text  # noqa: E402  # issue #1: reads the .bak lane when disabled
 MAKEFILE = makefiles_text()
-WORKFLOW = (REPO / ".github" / "workflows" / "issue-bot.yml").read_text()
+WORKFLOW = workflow_text("issue-bot.yml")
 STEPS = {s.get("name"): s for s in yaml.safe_load(WORKFLOW)["jobs"]["implement"]["steps"] if s.get("name")}
 
 
