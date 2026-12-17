@@ -5,6 +5,8 @@ document the map cannot reach, and a link that resolves to nothing.
 """
 from __future__ import annotations
 
+import json
+
 from pathlib import Path
 
 from scripts import doc_graph
@@ -136,3 +138,67 @@ def test_the_map_is_the_root_and_is_not_unreachable_itself(tmp_path):
     reached = doc_graph.reachable_from(tmp_path)
     assert doc_graph.ROOT_DOC in reached
     assert doc_graph.inbound(tmp_path)["docs/ARCHITECTURE.md"] == ["docs/ENGINES.md"]
+
+
+# --- issue #6492: the density ratchet ------------------------------------------------
+
+def _density_tree(tmp: Path):
+    """A minimal docs/ tree: root links A and B; B links A. A has in=2, B has in=1 (sparse)."""
+    docs = tmp / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "ARCHITECTURE.md").write_text("[A](A.md) and [B](B.md)\n")
+    (docs / "A.md").write_text("a\n")
+    (docs / "B.md").write_text("[A](A.md)\n")
+    return tmp
+
+
+def test_the_sparse_census_excludes_the_root_map_and_counts_inbound(tmp_path):
+    # Given a tree where A has two inbound links and B has one
+    root = _density_tree(tmp_path)
+    # Then the sparse set is exactly {B}
+    assert doc_graph.sparse_documents(root) == {"docs/B.md"}
+
+
+def test_a_page_that_fell_below_the_floor_is_a_finding(tmp_path):
+    # Given the baseline records only B as sparse
+    root = _density_tree(tmp_path)
+    doc_graph.cmd_baseline(root)
+    # When A loses its second inbound link
+    (root / "docs" / "ARCHITECTURE.md").write_text("[B](B.md)\n")
+    # Then the ratchet names the fell page
+    findings = doc_graph.ratchet_findings(root)
+    assert len(findings) == 1 and "docs/A.md" in findings[0]
+
+
+def test_an_improved_census_is_red_until_refreshed(tmp_path):
+    # Given the baseline records B as sparse
+    root = _density_tree(tmp_path)
+    doc_graph.cmd_baseline(root)
+    # When B gains a second inbound link
+    (root / "docs" / "A.md").write_text("[B](B.md)\n")
+    # Then the gate refuses the drift and names the refresh remedy
+    findings = doc_graph.ratchet_findings(root)
+    assert len(findings) == 1 and "docs-graph-baseline" in findings[0]
+    # And refreshing makes it green
+    doc_graph.cmd_baseline(root)
+    assert doc_graph.ratchet_findings(root) == []
+
+
+def test_a_missing_baseline_is_a_finding(tmp_path):
+    # Given a density tree with no committed baseline
+    root = _density_tree(tmp_path)
+    # Then the check names the seed remedy
+    findings = doc_graph.ratchet_findings(root)
+    assert len(findings) == 1 and "make docs-graph-baseline" in findings[0]
+
+
+def test_the_committed_baseline_describes_the_real_tree():
+    # Given the baseline committed by this lane
+    base = doc_graph.BASELINE_REL
+    path = doc_graph.REPO / base
+    assert path.is_file(), "the lane must ship a seeded baseline"
+    # When the live sparse census runs on the real tree
+    now = doc_graph.sparse_documents(doc_graph.REPO)
+    recorded = set(json.loads(path.read_text())["sparse_documents"])
+    # Then the committed census is exactly the live one
+    assert now == recorded, f"live sparse {sorted(now)} vs baseline {sorted(recorded)}"

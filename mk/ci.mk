@@ -120,3 +120,8 @@ ci-free-disk: ## CI: free runner disk for the large engine images (Linux runner:
 	@if [ "$$(uname -s)" = Linux ]; then sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; \
 	else echo "[ci-free-disk] $$(uname -s) runner: nothing to free"; fi
 	@df -h /
+
+docs-graph-baseline: ## Seed or refresh data/docs-graph-baseline.json — the shrink-only census of sparse docs/ pages (in<2 inbound links; issue #6492; run in the lane that links a page up)
+	python3 scripts/doc_graph.py baseline
+
+.PHONY: docs-graph-baseline

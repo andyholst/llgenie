@@ -32,6 +32,8 @@ Stdlib only.
 from __future__ import annotations
 
 import argparse
+import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -41,6 +43,12 @@ DOC_DIR = "docs"
 ROOT_DOC = "docs/ARCHITECTURE.md"
 #: The change-index fragments are rows, not pages: they exist to be rendered into CHANGES.md.
 SKIP_DIRS = {"changes.d"}
+#: A document with fewer inbound links than this floor is sparse: reachable, but one
+#: rewrite away from being an orphan again (issue #6492). The root map is excluded by
+#: definition - nothing links into the map from inside the map.
+SPARSE_FLOOR = 2
+#: The shrink-only ratchet file: the committed census of sparse documents.
+BASELINE_REL = "data/docs-graph-baseline.json"
 
 #: A markdown inline link. Nesting and titles are rare in this corpus; the target is everything
 #: up to the closing paren, and an anchor is not part of the path.
@@ -166,6 +174,58 @@ def violations(root: Path) -> list[str]:
     return findings
 
 
+def sparse_documents(root: Path) -> set[str]:
+    """Reference documents (the root map excepted) with fewer than SPARSE_FLOOR inbound links."""
+    links = inbound(root)
+    return {doc for doc in links if doc != ROOT_DOC and len(links[doc]) < SPARSE_FLOOR}
+
+
+def baseline_path(root: Path) -> Path:
+    return root / BASELINE_REL
+
+
+def cmd_baseline(root: Path) -> int:
+    """Seed or refresh the shrink-only census of sparse documents (issue #6492)."""
+    path = baseline_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "sparse_documents": sorted(sparse_documents(root)),
+        "floor": SPARSE_FLOOR,
+        "measured_at": datetime.date.today().isoformat(),
+        "note": "shrink-only ratchet: link a sparse page up and refresh in the same lane; "
+                "letting a page drop below the floor reddens the lane (issue #6492)",
+    }, indent=2) + "\n")
+    print(f"[docs-graph-baseline] seeded {len(sparse_documents(root))} sparse document(s) "
+          f"at {BASELINE_REL}")
+    return 0
+
+
+def ratchet_findings(root: Path) -> list[str]:
+    """The density-ratchet findings: a page fell below the floor, or improved past it
+    without the same lane refreshing the baseline (issue #6492)."""
+    path = baseline_path(root)
+    if not path.is_file():
+        return [f"baseline missing: {BASELINE_REL} is not committed - seed it with "
+                "`make docs-graph-baseline` (issue #6492)"]
+    try:
+        recorded = set(json.loads(path.read_text())["sparse_documents"])
+    except (ValueError, KeyError) as exc:
+        return [f"baseline unreadable: {BASELINE_REL}: {exc}"]
+    now = sparse_documents(root)
+    findings = []
+    for doc in sorted(now - recorded):
+        findings.append(f"density: {doc} fell to fewer than {SPARSE_FLOOR} inbound links "
+                        f"(was at or above the floor in {BASELINE_REL}) - add a second link "
+                        "from a page the map reaches, or this lane just thinned the "
+                        "reference set (issue #6492)")
+    for doc in sorted(recorded - now):
+        findings.append(f"density: {doc} now has {SPARSE_FLOOR}+ inbound links - the ratchet "
+                        f"improved; refresh {BASELINE_REL} with `make docs-graph-baseline` "
+                        "in the same lane so the census describes reality in both directions "
+                        "(issue #6492)")
+    return findings
+
+
 def cmd_report(root: Path) -> int:
     nodes = documents(root)
     edges = graph(root)
@@ -183,11 +243,15 @@ def cmd_report(root: Path) -> int:
     print(f"[docs-graph] broken links: {len(broken)}")
     for doc, text, target in broken:
         print(f"  {doc}: [{text}]({target})")
+    sparse = sorted(sparse_documents(root))
+    base = json.loads(baseline_path(root).read_text())["sparse_documents"] if baseline_path(root).is_file() else []
+    print(f"[docs-graph] sparse (in<{SPARSE_FLOOR}): {len(sparse)} - {', '.join(sparse) or 'none'} "
+          f"(baseline holds {len(base)})")
     return 0
 
 
 def cmd_check(root: Path) -> int:
-    findings = violations(root)
+    findings = violations(root) + ratchet_findings(root)
     if findings:
         print(f"[docs-graph] {len(findings)} violation(s):")
         for finding in findings:
@@ -196,18 +260,23 @@ def cmd_check(root: Path) -> int:
     nodes = documents(root)
     links = inbound(root)
     thin = min(nodes, key=lambda doc: (len(links[doc]), doc))
-    print(f"[docs-graph] OK - {len(nodes)} document(s) reachable from {ROOT_DOC}, no broken link; "
-          f"the thinest page is {thin} with {len(links[thin])} inbound link(s)")
+    print(f"[docs-graph] OK - {len(nodes)} document(s) reachable from {ROOT_DOC}, no broken link, "
+          f"the sparse set matches {BASELINE_REL}; the thinest page is {thin} with "
+          f"{len(links[thin])} inbound link(s)")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="The docs/ link graph (issue #6214).")
-    ap.add_argument("command", choices=("report", "check"))
+    ap.add_argument("command", choices=("report", "check", "baseline"))
     ap.add_argument("--root", default=None, help="repository root (default: this checkout)")
     a = ap.parse_args(argv)
     root = Path(a.root) if a.root else REPO
-    return cmd_report(root) if a.command == "report" else cmd_check(root)
+    if a.command == "report":
+        return cmd_report(root)
+    if a.command == "baseline":
+        return cmd_baseline(root)
+    return cmd_check(root)
 
 
 if __name__ == "__main__":

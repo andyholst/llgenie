@@ -1,0 +1,1 @@
+| 2026-12-16 | `make check-docs-links` ratchets docs/ link density: 5 sparse pages (in<2) recorded in `data/docs-graph-baseline.json`, falls below the floor are RED, improvements red until `make docs-graph-baseline` refreshes in the same lane (#6492, PR #7184) | [2026-12-16-docs-link-density-ratchet-6492.md](agent-wiki/2026-12-16-docs-link-density-ratchet-6492.md) | #6492 |

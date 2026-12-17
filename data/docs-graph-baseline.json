@@ -1,0 +1,12 @@
+{
+  "sparse_documents": [
+    "docs/CI/run-failure-reactor-verify-1498.md",
+    "docs/ENGINES.md",
+    "docs/RENOVATE.md",
+    "docs/TESTING.md",
+    "docs/VISION.md"
+  ],
+  "floor": 2,
+  "measured_at": "2026-12-16",
+  "note": "shrink-only ratchet: link a sparse page up and refresh in the same lane; letting a page drop below the floor reddens the lane (issue #6492)"
+}

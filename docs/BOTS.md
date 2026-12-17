@@ -461,6 +461,7 @@ ends non-success instead of reporting a fix.
 | `make ci-unit` | CI job unit: hermetic unit tests + registry / skill / Strata / engine-param / quant-catalog checks; GATE_TIER=pr runs the PR-local gates plus the ambient gates the diff touches (issue #6575) |
 | `make ci-wait-engine-images` | Host/consumer helper (issue #169): wait until every image `make install` pulls for ARCH is published; names and fails on a tag that never appears. No longer a CI gate: ci-install is product-only and the engine-build producer installs the just-published image directly (#1027). macOS pulls no engine image (issue #120). |
 | `make dispatch-forms-report` | Print the dispatch table in docs/BOTS.md (generated from the workflow files; paste it between the dispatch-forms markers) |
+| `make docs-graph-baseline` | Seed or refresh data/docs-graph-baseline.json — the shrink-only census of sparse docs/ pages (in<2 inbound links; issue #6492; run in the lane that links a page up) |
 | `make docs-links-report` | Print the docs/ link graph: every reference document, its inbound and outbound links, and every document unreachable from docs/ARCHITECTURE.md (issue #6214; a report prints and never blocks a merge) |
 | `make docs-report` | Show every user-facing make target as documented / missing / a recorded exception, and each agent-wiki/ note's issue references + its docs/changes.d/ index row |
 | `make engine-build-pr-trigger` | CI: dispatch engine-build push=true per repinned CELL (engine=<id> arch=<variant>) THIS change repins and await each verdict — the "will" arm of the pin-bump gate (issue #1633; cell granularity #2590; PR_BASE/BASE resolves the base; HEAD names the live head so dispatches queued for a superseded head are expired first, issue #5053; a cell whose producer is already queued at that head is awaited, never re-dispatched, issue #5060; a run whose own head is no longer the branch head dispatches nothing, issue #5060; no cell repinned => green, hermetic, nothing dispatched; --dry prints the plan) |
@@ -3953,4 +3954,12 @@ agent one worktree).
 The retrieval half of the Karpathy pattern (issue https://github.com/asimov-agent/llgenie/issues/6364)
 is this entry point; the ranking upgrade (issue https://github.com/asimov-agent/llgenie/issues/6368)
 and the PR-body wiki line (issue https://github.com/asimov-agent/llgenie/issues/6378) are separate lanes.
+
+## The docs link-density ratchet (issue #6492)
+
+`make check-docs-links` now ratchets density, not just reachability: documents under `docs/`
+with fewer than two inbound links are sparse, the census lives in
+`data/docs-graph-baseline.json`, a page falling below the floor reddens the lane, and an
+improvement is red until the same lane refreshes it with `make docs-graph-baseline`;
+`make docs-links-report` prints the sparse set with per-document inbound counts.
 
