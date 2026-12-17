@@ -24,9 +24,10 @@ from scripts import auto_merge as am
 from scripts import issue_body
 from scripts import bot_verdict as bv
 from scripts import verify_closure as vc
+from workflow_file import workflow_text  # issue #1: reads the .bak lane when disabled
 
-CI = (REPO / ".github" / "workflows" / "ci.yml").read_text()
-MERGE_WF = (REPO / ".github" / "workflows" / "auto-merge.yml").read_text()
+CI = workflow_text("ci.yml")
+MERGE_WF = workflow_text("auto-merge.yml")
 from conftest import makefiles_text  # noqa: E402  (the include-resolving Makefile reader)
 
 import gh_fake  # noqa: E402  (the shared fake-gh field guard, issue #2975)

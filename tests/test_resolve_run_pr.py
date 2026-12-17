@@ -21,8 +21,9 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 from scripts import resolve_run_pr as rr
 from conftest import makefiles_text  # noqa: E402  (the include-resolving Makefile reader)
+from workflow_file import workflow_text  # noqa: E402  # issue #1: reads the .bak lane when disabled
 
-WORKFLOW = (REPO / ".github" / "workflows" / "auto-merge.yml").read_text()
+WORKFLOW = workflow_text("auto-merge.yml")
 BRANCH = "fix/rebase-gate-mount"
 OWNER = "andyholst"
 #: The exact body `gh api` printed on run 39735179724, plus the `gh:` line it writes to stderr.

@@ -490,7 +490,7 @@ check-workflows: ## CI: fail when a YAML file's GitHub expression does not parse
 	+$(MAKE) --no-print-directory check-workflows-shellcheck
 
 check-workflows-shellcheck: ## CI: run the digest-pinned rhysd/actionlint full ruleset (shellcheck + section syntax) over `.github/workflows/`; every finding fails the gate except the single documented queue-key ignore (`concurrency.queue: max` is load-bearing, issue #2294) (issue #329)
-	$(ACTIONLINT_RUN) -ignore '$(ACTIONLINT_IGNORE)'
+	@if ls .github/workflows/*.yml >/dev/null 2>&1; then $(ACTIONLINT_RUN) -ignore '$(ACTIONLINT_IGNORE)'; else echo "check-workflows-shellcheck: no discoverable *.yml workflows — actionlint is vacuous (pipelines disabled, issue #1)"; fi
 
 workflows-report: ## Show every YAML file the workflow gate reads, how many expressions it validated, and its verdict
 	python3 scripts/check_workflows.py report
