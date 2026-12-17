@@ -1,8 +1,8 @@
 {
-  "nodes": 1338,
-  "edges": 272,
-  "linked_nodes": 192,
-  "orphans": 1146,
+  "nodes": 1339,
+  "edges": 273,
+  "linked_nodes": 194,
+  "orphans": 1145,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -198,7 +198,6 @@
     "2026-10-27-renovate-dependencies",
     "2026-10-27-security-bot",
     "2026-10-27-security-daily-self-correct",
-    "2026-10-27-security-issues",
     "2026-10-27-security-requirements-pins",
     "2026-10-27-security-stack-roster",
     "2026-10-28-agent-profiles-tree",
@@ -1151,7 +1150,7 @@
     "index",
     "log"
   ],
-  "components": 15,
+  "components": 16,
   "dangling": [],
   "references": [
     {
@@ -1171,7 +1170,7 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2344,
+  "issues": 2348,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",
@@ -1250,6 +1249,13 @@
       "out": [],
       "in": [
         "2026-12-08-scanner-publish-credential-5006"
+      ]
+    },
+    {
+      "note": "2026-10-27-security-issues",
+      "out": [],
+      "in": [
+        "2026-12-16-agent-image-drop-gnupg"
       ]
     },
     {
@@ -2521,6 +2527,13 @@
       "out": [
         "2026-12-09-bump-pin-exception-6544",
         "2026-12-09-engine-bump-pin-hold-6546"
+      ],
+      "in": []
+    },
+    {
+      "note": "2026-12-16-agent-image-drop-gnupg",
+      "out": [
+        "2026-10-27-security-issues"
       ],
       "in": []
     },

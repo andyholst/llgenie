@@ -287,3 +287,22 @@ def test_agent_build_asserts_patched_pip_vendored_msgpack(tmp_path):
                                 env=env, capture_output=True, text=True)
         assert (result.returncode == 0) is should_pass, (value, result.stdout, result.stderr)
 
+
+def test_agent_apt_layer_carries_no_gnupg_suite():
+    # Given the agent image's runtime apt layer (issues #7137/#7138/#7139)
+    text = AGENT_DOCKERFILE.read_text(encoding="utf-8")
+    m = re.search(r"apt-get install -y --no-install-recommends \\\n\s*(.*?);", text)
+    assert m, "no runtime apt install layer found"
+
+    # Then the layer installs gpgv, the verifier apt's signed-by= path uses, and
+    # never the gnupg suite: gpg/gpg-agent/gnupg-l10n carry CVE-2026-24882
+    # (tpm2daemon overflow), fixed upstream only in 2.5.17 Debian will not ship.
+    pkgs = m.group(1).split()
+    assert "gpgv" in pkgs, f"runtime layer must install gpgv, got {pkgs}"
+    for banned in ("gnupg", "gpg", "gpg-agent", "gnupg-l10n", "gpgsm"):
+        assert banned not in pkgs, f"runtime layer must not install {banned}"
+
+    # And the GitHub CLI repo still verifies through the written keyring.
+    assert "/usr/share/keyrings/githubcli-archive-keyring.gpg" in text
+    assert "signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg" in text
+

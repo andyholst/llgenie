@@ -138,8 +138,12 @@ RUN set -eux; \
     # image keeps serving them even after Debian pushes fixes (apt 3.0.3,
     # libapt-pkg7.0, zlib1g, tar carried HIGH advisories; issue #2836).
     apt-get upgrade -y; \
+    # security(#7137, #7138, #7139): gpgv is the signature verifier apt's
+    # signed-by= keyring path uses; the full gnupg suite (gpg, gpg-agent,
+    # gnupg-l10n) only dragged in CVE-2026-24882's tpm2daemon, which Debian's
+    # suites will not reach (fixed upstream only in 2.5.17).
     apt-get install -y --no-install-recommends \
-        git curl ca-certificates gnupg jq; \
+        git curl ca-certificates gpgv jq; \
     rm -rf /var/lib/apt/lists/*; \
     curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
         -o /usr/share/keyrings/githubcli-archive-keyring.gpg; \

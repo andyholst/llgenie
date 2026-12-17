@@ -1,8 +1,8 @@
 {
-  "orphans": 1146,
-  "edges": 272,
-  "notes": 1338,
-  "sparse_pages": 1293,
+  "orphans": 1145,
+  "edges": 273,
+  "notes": 1339,
+  "sparse_pages": 1294,
   "link_floor": 2,
   "rule": "shrink-only: a new orphan, a removed edge, or a page below the link floor is a finding, retiring one lowers this number",
   "issue": 6186,
