@@ -18,6 +18,10 @@ Landed on issue #4. Local CI through the Dagger seam: every `.github/workflows/*
 - `AGENTS.md` — new section: never publish GHCR images, never run GitHub workflows ever again;
   CI steps run locally through Dagger/make with a generated output log for PR comments.
 
+## See
+- [docs/CI/dagger-local-ci.md](docs/CI/dagger-local-ci.md)
+- [docs/changes.d/2026-12-18-dagger-local-ci-4.md](docs/changes.d/2026-12-18-dagger-local-ci-4.md)
+
 ## Verified
 - `make dagger-inventory-check` → current (40 pipelines)
 - `make dagger-check` → all targets resolve (240 job targets)
