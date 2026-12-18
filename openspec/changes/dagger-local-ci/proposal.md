@@ -12,8 +12,8 @@ All 40 `.github/workflows/*.yml` pipelines were renamed to `.yml.bak` (b2eb036f2
 - `make dagger-inventory` — regenerates `dagger/contracts.json`.
 - `make dagger-inventory-check` — exits 1 if the committed contract is stale vs the live .bak files.
 - `make dagger-check` — exits 2 if any job named in the contract references a make target that does not exist in the live Makefile, or if a scoped-out pipeline is invoked.
-- `scripts/dagger_run.py` — loads the contract and executes a pipeline's read-only steps locally via the Makefile (one subprocess per job, in needs order), captures combined output into `dagger/out/<pipeline>.log`, prints one `verdict=` line per job, and exits with the failing job's code. Writes (publish/merge/comment) are never run by it.
-- `make dagger-run RUN=<pipeline>` — the local executor; the Makefile target prints the log path and exit code.
+- `dagger/module/src/index.ts` — the Dagger module: loads the contract, executes a pipeline's local steps inside a Dagger container (debian:bookworm-slim + make + python3 + pyyaml) via `dagger call`, captures combined output (redirected exec + exit code read back), and returns the log text.
+- `make dagger-run RUN=<pipeline>` — the local executor: invokes the `dagger` binary (`dagger call -m dagger/module run-pipeline`), captures stdout into `dagger/out/<pipeline>.log`, prints per-job verdict lines, and exits non-zero on any failing job. Writes (publish/merge/comment) are never run by it.
 - `tests/test_dagger_inventory.py` — RED on the base tree (no contracts.json, no scripts, no targets).
 - `.gitignore` — adds `dagger/out/`.
 - `AGENTS.md` — adds the rule: never publish GHCR images, never run GitHub workflows ever again; CI steps run locally on the host through Dagger/make with a generated output log posted as the PR comment.
@@ -24,6 +24,9 @@ No `.yml.bak` file is edited. No image is built or published. No GitHub workflow
 
 ## Not covered
 
-- The Dagger engine itself — dagger CLI is not installable on this host (install URL returns 404/403; issue #4 Not covered). The runner today executes steps via make; the Dagger seam (`dagger call`) slots in behind `dagger/engine.py` when the engine is available.
+- The Dagger engine is verified working on this host (dagger v0.21.12, downloaded from GitHub
+  releases; the engine pulls from registry.dagger.io). The container carries make + python3 + pyyaml
+  only — it has no `gh` CLI and no host venv — so jobs that shell out to `gh` report an honest
+  failure verdict. Mounted venv / `gh`-in-container is a separate follow-up issue.
 - Re-enabling or re-adding any `schedule:` trigger.
 - Merging, auto-merging, publishing or commenting — never in the local runner; a reviewer/CI gate decides merge.

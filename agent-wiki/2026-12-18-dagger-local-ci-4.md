@@ -8,9 +8,12 @@ Landed on issue #4 (PR #5). Local CI through the Dagger seam: every `.github/wor
 - `scripts/dagger_inventory.py` — parses every `.yml.bak` read-only into the contract
   (jobs with needs/targets/permissions/publish flags, write class, scope). Publish pipelines
   (`publish-agent-image`, `engine-build`, `security-images`) are `scope: out`.
-- `scripts/dagger_run.py` — executes a local pipeline's read-only jobs via make in needs order,
-  writes `dagger/out/<pipeline>.log` with per-job verdicts, exits with the failing job's code.
-  Refuses scoped-out pipelines (exit 2) and write-class jobs without `DAGGER_ALLOW_WRITE=1`.
+- `dagger/module/src/index.ts` — TypeScript Dagger module; `make dagger-run` invokes the `dagger`
+  binary (`dagger call -m dagger/module run-pipeline`) which runs a pipeline's make targets inside
+  a Dagger container (debian:bookworm-slim + make + python3 + pyyaml), captures combined output
+  (redirected exec + /tmp/exit.log), and returns the log text; the target redirects stdout into
+  `dagger/out/<pipeline>.log` and fails on any failing job. Scoped-out publish pipelines are
+  refused; write-class pipelines need `--allow-write`.
 - `mk/dagger.mk` — `make dagger-inventory`, `dagger-inventory-check`, `dagger-check`,
   `dagger-run RUN=<pipeline>`, `dagger-list`.
 - `tests/test_dagger_inventory.py` — 8 tests (contract coverage, stale-check, publish scope,
@@ -25,6 +28,8 @@ Landed on issue #4 (PR #5). Local CI through the Dagger seam: every `.github/wor
 ## Verified
 - `make dagger-inventory-check` → current (40 pipelines)
 - `make dagger-check` → all targets resolve (240 job targets)
+- `make dagger-run RUN=holds` → runs through the dagger binary; honest verdict (gh absent in container)
+- `make dagger-run RUN=engine-build` → REFUSED (scoped out)
 - `tests/test_dagger_inventory.py` → 8 passed
 - `make openspec-validate NAME=dagger-local-ci` → valid
 - Inspired by trending-local-llms issue #1942/#1948 (dagger-inventory, read-only contract,

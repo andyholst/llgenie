@@ -40,20 +40,20 @@ The contract SHALL classify `publish-agent-image`, `engine-build` and `security-
 - **Then** it exits 2 and names the missing target
 - **Test:** tests/test_dagger_inventory.py::test_the_wiring_guard_refuses_a_missing_target
 
-### Requirement: The local runner generates a log file for the PR comment
+### Requirement: The local runner runs through the dagger binary
 
-`scripts/dagger_run.py` SHALL load the contract, execute a pipeline's local steps locally via the Makefile, capture combined output into `dagger/out/<pipeline>.log`, print one `verdict=<pipeline>:<job> <exit-code>` line per job, and exit with the failing job's code. It SHALL NEVER publish images, merge, or comment; it SHALL refuse a scoped-out pipeline (exit 2) and an unknown pipeline (exit 2).
+`make dagger-run RUN=<pipeline>` SHALL invoke the `dagger` binary (`dagger call -m dagger/module run-pipeline`), which loads the contract, executes the pipeline's local steps inside a Dagger container, captures combined output (redirected exec + exit code read back), and returns the log text, which the target redirects into `dagger/out/<pipeline>.log`. It SHALL NEVER publish images, merge, or comment; it SHALL refuse a scoped-out pipeline (REFUSED text) and an unknown pipeline (REFUSED text).
 
 #### Scenario: A local run writes the log and prints verdicts
 
 - **Given** a pipeline with read-only make targets
 - **When** `make dagger-run RUN=<pipeline>` executes
-- **Then** it creates `dagger/out/<pipeline>.log` containing per-job verdicts and the combined output, and prints the log path
+- **Then** it creates `dagger/out/<pipeline>.log` containing per-job verdicts and the combined output, and exits non-zero on a failing job
 - **Test:** tests/test_dagger_inventory.py::test_the_runner_writes_the_log_and_verdicts
 
 #### Scenario: A publish pipeline is refused by the runner
 
 - **Given** the committed contract
-- **When** the runner is asked to run `engine-build`
-- **Then** it exits 2 and names the pipeline
+- **When** `make dagger-run RUN=engine-build` is invoked
+- **Then** the log carries a `REFUSED` line and the target exits non-zero
 - **Test:** tests/test_dagger_inventory.py::test_the_runner_refuses_a_scoped_out_pipeline

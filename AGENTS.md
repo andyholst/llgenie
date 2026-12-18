@@ -973,8 +973,9 @@ report `enabled=false`), and this section is the binding rule:
   by the local runner; images are never built or pushed from this repo.
 - **CI steps run locally on the host through Dagger/Makefile.** Each pipeline is inventoried
   into `dagger/contracts.json` (`make dagger-inventory`, `scripts/dagger_inventory.py`) and
-  executed locally (`make dagger-run RUN=<pipeline>`, `scripts/dagger_run.py`) with read-only
-  make targets. The runner writes `dagger/out/<pipeline>.log` — the generated output log an
+  executed locally (`make dagger-run RUN=<pipeline>`, which invokes the `dagger` binary via
+  `dagger call -m dagger/module run-pipeline`) with read-only make targets inside a Dagger
+  container. The runner writes `dagger/out/<pipeline>.log` — the generated output log an
   agent posts as a PR comment to verify the PR is green (verdict lines + combined make output).
 - **The runner never publishes, merges, comments or pushes.** Writes stay opt-in
   (`DAGGER_ALLOW_WRITE=1`), publish targets are never executed regardless of flags.
