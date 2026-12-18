@@ -1,0 +1,1927 @@
+{
+  "version": 1,
+  "tool": "scripts/dagger_inventory.py",
+  "pipelines": [
+    {
+      "id": "acceptance-writeback-reeval",
+      "name": "acceptance-writeback-reeval \u2014 refresh one stale acceptance check-run after a write-back (#3337)",
+      "path": ".github/workflows/acceptance-writeback-reeval.yml.bak",
+      "triggers": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "read",
+        "pull-requests": "read",
+        "checks": "write",
+        "actions": "write"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "acceptance-writeback-reeval-${{ github.event.issue.number || inputs.issue_number }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "reevaluate",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "acceptance-writeback-reeval-probe",
+            "acceptance-writeback-reeval-rejudge",
+            "acceptance-writeback-reeval-verdict"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "all-pipelines",
+      "name": "all-pipelines \u2014 weekly sweep of every dispatchable pipeline (awaits each run, reports every disabled one)",
+      "path": ".github/workflows/all-pipelines.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "actions": "write",
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "all-pipelines-sweep",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "sweep",
+          "needs": "guard",
+          "timeout_minutes": 180,
+          "make_targets": [
+            "all-pipelines-sweep"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "architecture-bot",
+      "name": "architecture-bot \u2014 rewrites docs/ARCHITECTURE.md from the tree and opens a linked issue + PR (never merges)",
+      "path": ".github/workflows/architecture-bot.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "issues": "write",
+        "pull-requests": "write",
+        "actions": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "architecture-bot",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "architecture",
+          "needs": "guard",
+          "timeout_minutes": 90,
+          "make_targets": [
+            "agent-image-ref",
+            "architecture-bot-brief",
+            "architecture-bot-doc",
+            "architecture-bot-publish",
+            "bot-sync-main"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "arms",
+      "name": "arms \u2014 fails when an open, mergeable, default-based PR is finished but carries no auto-merge (rule 16,",
+      "path": ".github/workflows/arms.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "pull-requests": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "arms-alarm",
+        "cancel_in_progress": true
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "arms",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "check-arms"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "auto-merge",
+      "name": "auto-merge",
+      "path": ".github/workflows/auto-merge.yml.bak",
+      "triggers": [
+        "workflow_run",
+        "schedule"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": null,
+        "cancel_in_progress": null
+      },
+      "jobs": [
+        {
+          "name": "merge",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [
+            "auto-merge",
+            "auto-merge-channel",
+            "auto-merge-resolve",
+            "verify-closure"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "recheck",
+          "needs": "merge",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "alert-merged-red",
+            "auto-merge-recheck",
+            "stacked-merge-detect"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "ci-frozen-reaper",
+      "name": "ci-frozen-reaper \u2014 cancel + re-run a run stuck in_progress past its threshold, every 2 hours",
+      "path": ".github/workflows/ci-frozen-reaper.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "actions": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "ci-frozen-reaper",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "reap",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "ci-frozen-reaper"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "ci-hf-live",
+      "name": "ci-hf-live \u2014 the merge-to-main real-Hub test pipeline (HF live tests + the committed-link liveness gate), never a PR check",
+      "path": ".github/workflows/ci-hf-live.yml.bak",
+      "triggers": [
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "ci-hf-live-${{ github.event_name == 'push' && github.sha || github.run_id }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "hf-live",
+          "needs": "guard",
+          "timeout_minutes": 105,
+          "make_targets": [
+            "check-model-links",
+            "check-quant-catalog",
+            "check-registry",
+            "test-clean",
+            "test-env",
+            "test-unit-network",
+            "trend-freshness-gate"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read",
+            "issues": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "ci-verdict",
+      "name": "ci-verdict \u2014 holds a finished CI run to its published scope decision, and says \"no verdict\" out loud",
+      "path": ".github/workflows/ci-verdict.yml.bak",
+      "triggers": [
+        "workflow_run",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "actions": "read",
+        "checks": "write"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "ci-verdict-${{ inputs.run_id || github.event.workflow_run.id }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "judge",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "ci-verdict"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "name": "CI",
+      "path": ".github/workflows/ci.yml.bak",
+      "triggers": [
+        "pull_request",
+        "push"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "image-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "${{ github.workflow }}-${{ github.ref }}",
+        "cancel_in_progress": "${{ github.event_name == 'pull_request' }}"
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [
+            "check-git-identity",
+            "check-orphan-commits",
+            "check-pr-acceptance",
+            "check-pr-acceptance-body",
+            "check-pr-acceptance-form",
+            "check-pr-agents-line",
+            "check-pr-authors",
+            "check-pr-base",
+            "check-pr-closing",
+            "check-pr-commit-checkboxes",
+            "check-pr-openspec-change",
+            "check-pr-sync-line",
+            "check-pr-wiki-line",
+            "ci-scope",
+            "ci-slow-rows",
+            "git-identity-apply"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "ci-images",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "ci-image-refs",
+            "publish-ci-images"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "write"
+          },
+          "publish": true
+        },
+        {
+          "name": "linux",
+          "needs": "ci-images,guard",
+          "timeout_minutes": null,
+          "make_targets": [],
+          "permissions": {
+            "contents": "read",
+            "packages": "read",
+            "actions": "read"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "code-review-bot",
+      "name": "code-review-bot \u2014 reviews the tree and the pipelines and files one issue per finding (never edits code)",
+      "path": ".github/workflows/code-review-bot.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "code-review",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "review",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "code-review-file",
+            "code-review-scan"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "engine-build-pr-trigger",
+      "name": "engine-build-pr-trigger \u2014 a pin-bump PR starts the producer and waits on it (issue",
+      "path": ".github/workflows/engine-build-pr-trigger.yml.bak",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "actions": "write",
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "engine-build-pr-trigger-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "actor-guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "trigger",
+          "needs": "guard,actor-guard",
+          "timeout_minutes": 360,
+          "make_targets": [
+            "engine-build-pr-trigger"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "engine-build",
+      "name": "engine-build \u2014 builds and verifies EVERY engine at its committed pin, in parallel (never merges)",
+      "path": ".github/workflows/engine-build.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "packages": "write"
+      },
+      "write_class": "image-write",
+      "scope": "out",
+      "concurrency": {
+        "group": "engine-build-${{ inputs.push == 'true' && format('push-{0}', inputs.engine) || format('build-{0}-{1}', inputs.engine, inputs.arch) }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "matrix",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "engine-build-matrix"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "build",
+          "needs": "guard,matrix",
+          "timeout_minutes": "${{ (matrix.variant == 'rocm') && 360 || 240 }}",
+          "make_targets": [
+            "build-engine",
+            "hf-cli-install",
+            "push-engine",
+            "security-scan-published",
+            "test-engine-install",
+            "test-engine-stage",
+            "test-image-pull",
+            "test-published-engine"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "write"
+          },
+          "publish": true
+        }
+      ]
+    },
+    {
+      "id": "engine-bump-rebase",
+      "name": "engine-bump-rebase \u2014 rebases every open engine-bump PR onto the latest main",
+      "path": ".github/workflows/engine-bump-rebase.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "engine-bump-rebase",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "rebase",
+          "needs": "guard",
+          "timeout_minutes": 20,
+          "make_targets": [
+            "engine-bump-rebase",
+            "git-identity-apply"
+          ],
+          "permissions": {
+            "contents": "write",
+            "pull-requests": "write",
+            "issues": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "engine-bump",
+      "name": "engine-bump \u2014 bumps pinned engines to their newest upstream release and opens the PR",
+      "path": ".github/workflows/engine-bump.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "engine-bump",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "plan",
+          "needs": "guard",
+          "timeout_minutes": 20,
+          "make_targets": [
+            "engine-bump-plan"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "bump",
+          "needs": "plan",
+          "timeout_minutes": 30,
+          "make_targets": [
+            "agent-jev-preflight",
+            "bot-body-write",
+            "bot-stamp-body",
+            "engine-bump",
+            "engine-bump-commit-restamp",
+            "engine-bump-pr-body",
+            "engine-params-review",
+            "engine-params-review-apply",
+            "engine-params-review-brief",
+            "generate-engine-params",
+            "git-identity-apply",
+            "git-identity-line",
+            "test-engine-bump-live",
+            "test-env",
+            "verify-bot-outcome"
+          ],
+          "permissions": {
+            "contents": "write",
+            "pull-requests": "write",
+            "issues": "write",
+            "packages": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "whole-matrix",
+          "needs": "guard",
+          "timeout_minutes": 20,
+          "make_targets": [
+            "engine-build-matrix"
+          ],
+          "permissions": {
+            "contents": "read",
+            "actions": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "fix-bot",
+      "name": "fix-bot \u2014 repairs a failing PR branch until its checks pass (never merges)",
+      "path": ".github/workflows/fix-bot.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "actions": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "fix-bot-${{ inputs.pr_number || inputs.branch }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "fix",
+          "needs": null,
+          "timeout_minutes": 260,
+          "make_targets": [
+            "agent-image-ref",
+            "bot-body-write",
+            "bot-stamp-body",
+            "bot-sync-branch",
+            "fix-bot-report",
+            "fix-loop-image",
+            "git-identity-apply",
+            "verify-bot-outcome"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "fleet-architecture-review",
+      "name": "fleet-architecture-review \u2014 weekly Hermes review of the documented bot fleet (files one issue, never edits code)",
+      "path": ".github/workflows/fleet-architecture-review.yml.bak",
+      "triggers": [
+        "workflow_dispatch",
+        "schedule"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write",
+        "actions": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "fleet-architecture-review",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "review",
+          "needs": "guard",
+          "timeout_minutes": 45,
+          "make_targets": [
+            "agent-image-ref",
+            "fleet-architecture-brief",
+            "fleet-architecture-publish",
+            "fleet-architecture-suggest"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "fleet-sync-runner",
+      "name": "fleet-sync-runner \u2014 fast-forward a clean checkout and sync llgenie profiles",
+      "path": ".github/workflows/fleet-sync-runner.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "fleet-sync-runner",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "sync",
+          "needs": "guard",
+          "timeout_minutes": 30,
+          "make_targets": [
+            "fleet-sync-tick-runner"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "holds",
+      "name": "holds \u2014 fails when a do-not-merge label names no resolving issue",
+      "path": ".github/workflows/holds.yml.bak",
+      "triggers": [
+        "schedule",
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "pull-requests": "read",
+        "issues": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "holds-audit",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "holds",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "check-holds"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "issue-bot",
+      "name": "issue-bot \u2014 implements ONE issue per run as a reviewable PR (never merges)",
+      "path": ".github/workflows/issue-bot.yml.bak",
+      "triggers": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "issues": "write",
+        "pull-requests": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "issue-bot",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "implement",
+          "needs": "guard",
+          "timeout_minutes": 120,
+          "make_targets": [
+            "bot-sync-main",
+            "git-identity-apply",
+            "implement-issue",
+            "issue-bot-changed",
+            "issue-bot-dispatch",
+            "issue-bot-gates",
+            "issue-bot-open-pr",
+            "issue-bot-triage",
+            "issue-bot-verdict",
+            "test-image",
+            "verify-bot-outcome"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "issue-dedupe",
+      "name": "issue-dedupe \u2014 retires a duplicate of an issue, FOUR times a day, never a claimed one",
+      "path": ".github/workflows/issue-dedupe.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write",
+        "pull-requests": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "issue-dedupe",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "dedup",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "agent-shell-keys-check",
+            "issue-dedup",
+            "issue-dedup-apply",
+            "issue-dedup-pick",
+            "jev-preflight-required"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "issue-refiner",
+      "name": "issue-refiner \u2014 reviews ONE not-yet-implemented issue, never opens a PR",
+      "path": ".github/workflows/issue-refiner.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write",
+        "pull-requests": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "issue-refiner",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "refine",
+          "needs": "guard",
+          "timeout_minutes": 120,
+          "make_targets": [
+            "issue-refiner",
+            "issue-refiner-apply",
+            "issue-refiner-pick"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "main-ruleset",
+      "name": "main-ruleset \u2014 fails when the main ruleset has no required status checks (the missing merge-block gate)",
+      "path": ".github/workflows/main-ruleset.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "main-ruleset-alarm",
+        "cancel_in_progress": true
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "monitor",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "check-main-ruleset"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "name": "pipeline",
+      "path": ".github/workflows/pipeline.yml.bak",
+      "triggers": [
+        "workflow_call"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": null,
+        "cancel_in_progress": null
+      },
+      "jobs": [
+        {
+          "name": "lint",
+          "needs": null,
+          "timeout_minutes": 15,
+          "make_targets": [
+            "ci-lint",
+            "secret-scan",
+            "secret-scan-history",
+            "secret-scan-self-test",
+            "test-clean",
+            "test-env"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "unit",
+          "needs": null,
+          "timeout_minutes": 120,
+          "make_targets": [
+            "ci-unit",
+            "engine-pins-await",
+            "test-clean",
+            "test-env"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read",
+            "actions": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "install",
+          "needs": null,
+          "timeout_minutes": 120,
+          "make_targets": [
+            "ci-free-disk",
+            "ci-install",
+            "test-clean"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "agents-read",
+          "needs": null,
+          "timeout_minutes": 15,
+          "make_targets": [
+            "ci-agents-read"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "openspec",
+          "needs": null,
+          "timeout_minutes": 15,
+          "make_targets": [
+            "ci-openspec",
+            "openspec-image"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "cpu-health",
+          "needs": null,
+          "timeout_minutes": 45,
+          "make_targets": [
+            "ci-cpu-health",
+            "test-clean",
+            "test-env"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read"
+          },
+          "publish": false
+        },
+        {
+          "name": "top-tier",
+          "needs": null,
+          "timeout_minutes": 90,
+          "make_targets": [
+            "ci-top-tier",
+            "test-clean",
+            "test-env"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "read"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "publish-agent-image",
+      "name": "publish-agent-image \u2014 builds + pushes the Hermes agent image when its hash is not on GHCR yet",
+      "path": ".github/workflows/publish-agent-image.yml.bak",
+      "triggers": [
+        "workflow_run",
+        "push",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "packages": "write"
+      },
+      "write_class": "image-write",
+      "scope": "out",
+      "concurrency": {
+        "group": "publish-agent-image",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "publish",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "agent-image-installer-sha",
+            "agent-image-profiles-check",
+            "agent-image-pull",
+            "agent-image-push-check",
+            "agent-image-source-check",
+            "check-agent-model-chain",
+            "ci-image-refs",
+            "hermes-smoke",
+            "publish-agent-image",
+            "publish-ci-images"
+          ],
+          "permissions": {},
+          "publish": true
+        }
+      ]
+    },
+    {
+      "id": "queued-alarm",
+      "name": "queued-alarm \u2014 reports CI jobs queued far too long, once per affected run",
+      "path": ".github/workflows/queued-alarm.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "actions": "read",
+        "issues": "write"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "queued-run-alarm",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "alarm",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "queued-alarm"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "rebase-bot",
+      "name": "rebase-bot \u2014 keeps every open PR current with main, every eligible PR per run (never merges)",
+      "path": ".github/workflows/rebase-bot.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "rebase-bot",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "rebase",
+          "needs": "guard",
+          "timeout_minutes": 120,
+          "make_targets": [
+            "git-identity-apply",
+            "rebase-bot",
+            "rebase-bot-abort",
+            "rebase-bot-sweep",
+            "rebase-sweep-record",
+            "test-image",
+            "verify-bot-outcome"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "registry-liveness",
+      "name": "registry-liveness \u2014 a committed pinned engine image whose manifest is missing must be named to the board, not left green",
+      "path": ".github/workflows/registry-liveness.yml.bak",
+      "triggers": [
+        "schedule",
+        "push"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write",
+        "actions": "write",
+        "packages": "write"
+      },
+      "write_class": "image-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "registry-liveness-${{ github.event_name == 'push' && github.sha || github.run_id }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "liveness",
+          "needs": null,
+          "timeout_minutes": 90,
+          "make_targets": [
+            "check-engine-launchers",
+            "check-engine-pins-published",
+            "engine-alias-move",
+            "test-env"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "registry-sync-review",
+      "name": "registry-sync-review \u2014 a GREEN registry-sync PR is reviewed into ONE agent:implement issue",
+      "path": ".github/workflows/registry-sync-review.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "write",
+        "pull-requests": "read",
+        "actions": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "registry-sync-review",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "review",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "agent-image-ref",
+            "registry-review-brief",
+            "registry-review-publish",
+            "registry-sync-review"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "registry-sync",
+      "name": "registry-sync \u2014 syncs the vendored registry and regenerates the derived tables, then opens the PR",
+      "path": ".github/workflows/registry-sync.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write",
+        "issues": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "registry-sync",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "sync",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "bot-body-write",
+            "bot-stamp-body",
+            "check-agent-model-catalog",
+            "check-engine-skill-gap",
+            "check-quant-catalog",
+            "check-registry",
+            "engine-skill-gap",
+            "engine-skill-gap-md",
+            "git-identity-apply",
+            "git-identity-line",
+            "render-engine-skill-gap",
+            "render-trend-list-matrix",
+            "skills-validate",
+            "spawn-engine-skill-issues",
+            "sync-change-issue",
+            "sync-quant-catalog",
+            "sync-registry",
+            "test-image",
+            "test-unit",
+            "verify-bot-outcome"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "review-verdict",
+      "name": "review-verdict \u2014 record a submitted review as the bot-verdict marker at the head it judged",
+      "path": ".github/workflows/review-verdict.yml.bak",
+      "triggers": [
+        "pull_request_review",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "pull-requests": "write",
+        "actions": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "review-verdict-${{ inputs.pr_number || github.event.pull_request.number }}",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "record",
+          "needs": "guard",
+          "timeout_minutes": 10,
+          "make_targets": [
+            "bot-verdict"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "run-failure-reactor",
+      "name": "run-failure-reactor \u2014 routes a failed run to a fix or a deduped issue (never merges)",
+      "path": ".github/workflows/run-failure-reactor.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "actions": "write",
+        "issues": "write",
+        "pull-requests": "write",
+        "contents": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "run-failure-reactor",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "react",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "run-failure-reactor",
+            "verify-bot-outcome"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "name": "ci-scope \u2014 selects the CI stages a diff needs, and runs the docs gates a docs-only PR still needs",
+      "path": ".github/workflows/scope.yml.bak",
+      "triggers": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "pull-requests": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "${{ github.workflow }}-${{ github.ref }}",
+        "cancel_in_progress": "${{ github.event_name == 'pull_request' }}"
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "scope",
+          "needs": "guard",
+          "timeout_minutes": 30,
+          "make_targets": [
+            "check-docs",
+            "check-issue-bodies",
+            "check-pr-acceptance",
+            "check-pr-acceptance-body",
+            "check-pr-acceptance-form",
+            "check-pr-agents-line",
+            "check-pr-closing",
+            "check-pr-conflict-markers",
+            "check-pr-openspec-change",
+            "check-pr-sync-line",
+            "check-wiring",
+            "ci-lint",
+            "ci-openspec",
+            "ci-scope",
+            "openspec-image",
+            "publish-scope-gates",
+            "test-clean",
+            "test-env"
+          ],
+          "permissions": {
+            "contents": "read",
+            "pull-requests": "read",
+            "checks": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "search-smoke",
+      "name": "search-smoke \u2014 one real Firecrawl request proves the masked web reach",
+      "path": ".github/workflows/search-smoke.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "search-smoke",
+        "cancel_in_progress": true
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "smoke",
+          "needs": "guard",
+          "timeout_minutes": 45,
+          "make_targets": [
+            "agent-shell-keys-check",
+            "search-smoke",
+            "web-coverage"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "security-bot",
+      "name": "security-bot \u2014 turns ONE auto-fixable vulnerability issue into a green PR (never merges)",
+      "path": ".github/workflows/security-bot.yml.bak",
+      "triggers": [
+        "issues",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "security-bot",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "fix",
+          "needs": "guard",
+          "timeout_minutes": 60,
+          "make_targets": [
+            "check-security-bot",
+            "security-bot",
+            "verify-bot-outcome"
+          ],
+          "permissions": {
+            "contents": "write",
+            "issues": "write",
+            "pull-requests": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "security-images",
+      "name": "security-images \u2014 build and publish the scanner images, only the tags GHCR is missing",
+      "path": ".github/workflows/security-images.yml.bak",
+      "triggers": [
+        "schedule",
+        "push",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "image-write",
+      "scope": "out",
+      "concurrency": {
+        "group": "security-images",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "build",
+          "needs": "guard",
+          "timeout_minutes": 45,
+          "make_targets": [
+            "ci-security-images"
+          ],
+          "permissions": {
+            "contents": "read",
+            "packages": "write"
+          },
+          "publish": true
+        }
+      ]
+    },
+    {
+      "id": "security-scan",
+      "name": "security-scan \u2014 the daily vulnerability pipeline (Trivy + Syft + Grype + Semgrep), never a PR or push check",
+      "path": ".github/workflows/security-scan.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "actions": "read"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "security-scan",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "scan",
+          "needs": "guard",
+          "timeout_minutes": 120,
+          "make_targets": [
+            "check-scanned-roster",
+            "check-security-scan",
+            "sbom",
+            "scanner-digests",
+            "scanner-freshness",
+            "security-bumps",
+            "security-issues",
+            "security-issues-reconcile",
+            "security-published-reports",
+            "security-scan",
+            "security-scan-all",
+            "security-scan-coverage",
+            "security-scan-fixture",
+            "security-scan-images",
+            "security-verdict",
+            "semgrep-rules-refresh"
+          ],
+          "permissions": {
+            "contents": "write",
+            "actions": "read",
+            "packages": "read",
+            "pull-requests": "write",
+            "issues": "write",
+            "security-events": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "semgrep-rules-refresh",
+      "name": "semgrep-rules-refresh \u2014 re-resolves the semgrep rules pack from upstream p/default and opens the re-pin PR (never merges)",
+      "path": ".github/workflows/semgrep-rules-refresh.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "write",
+        "pull-requests": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "semgrep-rules-refresh",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "refresh",
+          "needs": "guard",
+          "timeout_minutes": 45,
+          "make_targets": [
+            "bot-body-write",
+            "bot-stamp-body",
+            "check-docs",
+            "check-security-scan",
+            "git-identity-apply",
+            "git-identity-line",
+            "scanner-digests",
+            "secret-scan",
+            "semgrep-rules-refresh",
+            "semgrep-rules-refresh-attempt",
+            "semgrep-rules-refresh-docs"
+          ],
+          "permissions": {
+            "contents": "write",
+            "pull-requests": "write"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "stale-branch-cleanup",
+      "name": "stale-branch-cleanup \u2014 delete non-main branches with no live vehicle, older than 3 days (daily cron)",
+      "path": ".github/workflows/stale-branch-cleanup.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read"
+      },
+      "write_class": "issue-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "stale-branch-cleanup",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "cleanup",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "stale-branch-cleanup"
+          ],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "close-implemented",
+          "needs": "guard",
+          "timeout_minutes": 15,
+          "make_targets": [
+            "issue-cleaner-apply"
+          ],
+          "permissions": {
+            "contents": "read",
+            "issues": "write",
+            "pull-requests": "read"
+          },
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "wiki-maintain",
+      "name": "wiki-maintain \u2014 Karpathy wiki leg over agent-wiki/ (orientation, stages, plan; never merges)",
+      "path": ".github/workflows/wiki-maintain.yml.bak",
+      "triggers": [
+        "workflow_dispatch"
+      ],
+      "permissions": {
+        "contents": "read",
+        "issues": "read",
+        "actions": "read"
+      },
+      "write_class": "read-only",
+      "scope": "local",
+      "concurrency": {
+        "group": "wiki-maintain",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "guard",
+          "needs": null,
+          "timeout_minutes": 10,
+          "make_targets": [],
+          "permissions": {},
+          "publish": false
+        },
+        {
+          "name": "wiki",
+          "needs": "guard",
+          "timeout_minutes": 45,
+          "make_targets": [
+            "agent-image-ref",
+            "wiki-maintain",
+            "wiki-maintain-agent",
+            "wiki-orient"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    },
+    {
+      "id": "zero-job-pending",
+      "name": "zero-job-pending \u2014 a dispatched run that instantiates no jobs must be named, not left pending",
+      "path": ".github/workflows/zero-job-pending.yml.bak",
+      "triggers": [
+        "schedule",
+        "workflow_run"
+      ],
+      "permissions": {
+        "contents": "read",
+        "actions": "write",
+        "issues": "write",
+        "pull-requests": "write",
+        "checks": "write"
+      },
+      "write_class": "pr-write",
+      "scope": "local",
+      "concurrency": {
+        "group": "zero-job-pending",
+        "cancel_in_progress": false
+      },
+      "jobs": [
+        {
+          "name": "monitor",
+          "needs": null,
+          "timeout_minutes": 15,
+          "make_targets": [
+            "check-stalled-jobs",
+            "check-zero-job-pending"
+          ],
+          "permissions": {},
+          "publish": false
+        }
+      ]
+    }
+  ]
+}

@@ -958,6 +958,27 @@ when something actually needs attention:
   picks up the next open board issue end-to-end (issue → OpenSpec change → worktree → code → PR) —
   still one lane at a time, the monitor exception never becomes a second concurrent lane.
 
+## Local CI via Dagger — never GitHub workflows, never GHCR publishing
+
+Owner decision (2026-12-18, issue #4): **no GitHub workflow is ever run again, and no
+GHCR image is ever published** by this repository. All 40 `.github/workflows/*.yml` files are
+renamed to `.yml.bak`, Actions is disabled repo-wide (verified 2026-12-18: all andyholst repos
+report `enabled=false`), and this section is the binding rule:
+
+- **No workflow file is ever re-enabled, renamed back, or added.** `.yml.bak` files are
+  read-only documentation. Any request to re-enable GitHub Actions is a rejection, not a
+  task.
+- **No GHCR image is ever published by a workflow, a bot, or an agent.** The publish pipelines
+  (`publish-agent-image`, `engine-build`, `security-images`) are `scope: out` and are refused
+  by the local runner; images are never built or pushed from this repo.
+- **CI steps run locally on the host through Dagger/Makefile.** Each pipeline is inventoried
+  into `dagger/contracts.json` (`make dagger-inventory`, `scripts/dagger_inventory.py`) and
+  executed locally (`make dagger-run RUN=<pipeline>`, `scripts/dagger_run.py`) with read-only
+  make targets. The runner writes `dagger/out/<pipeline>.log` — the generated output log an
+  agent posts as a PR comment to verify the PR is green (verdict lines + combined make output).
+- **The runner never publishes, merges, comments or pushes.** Writes stay opt-in
+  (`DAGGER_ALLOW_WRITE=1`), publish targets are never executed regardless of flags.
+
 ## CI pipeline discipline: weekly engine/registry lane only, tests-only main pipeline, Hermes in agent-image lanes only (mandatory, durable)
 
 The owner set this on 2026-11-15 (issue #2701). It is a MEASURE, not a style note:

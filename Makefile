@@ -9,6 +9,7 @@ include mk/bots.mk  # bots domain (issue #2460)
 include mk/tests.mk  # test-suite domain (issue #2677)
 include mk/images.mk  # images domain (issue #2678)
 include mk/agents.mk  # agents domain (issue #2676)
+include mk/dagger.mk  # local Dagger-seam CI targets (issue #4)
 #
 # `make install` does the WHOLE setup so you never touch the venv manually:
 #   1. builds the Python 3.11 gguf-tooling venv (./tools/venv-install)
@@ -61,7 +62,7 @@ SERVER_ROOT ?= $(HOME)/repository/git
 # link always agree on the binary.
 SERVER_BIN_STAMP := $(HOME)/.llgenie/server.bin.path
 
-.PHONY: all install venv-install link uninstall smoke list version help test-native-engine test-native-engine-serve test-interactive-tensorfold test-interactive-tensorfold-ci test-unit-network test-engine-install ci-install-product \
+.PHONY: all install venv-install link uninstall smoke list version help dagger-inventory dagger-inventory-check dagger-check dagger-run dagger-list test-native-engine test-native-engine-serve test-interactive-tensorfold test-interactive-tensorfold-ci test-unit-network test-engine-install ci-install-product \
 	git-identity-apply check-git-identity git-identity-line git-identity-report \
 	sweep-concurrency-report \
 	openspec-image openspec-new openspec-validate openspec-validate-all openspec-status openspec-shell \
