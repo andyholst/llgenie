@@ -15,6 +15,7 @@ on how it works. The references it points at:
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | how the code is laid out and how a request flows through it — the map of this repository |
 | [`docs/TESTING.md`](docs/TESTING.md) | the test suite's one rule: no skips and no `xfail`, how the guard enforces it in the exit status, and how a tracked defect is recorded so its removal is forced |
 | [`docs/ENGINES.md`](docs/ENGINES.md) | one inference server per engine: how each image is built, tested and published, and which llama.cpp build this card gets |
+| [`docs/CI/dagger-local-ci.md`](docs/CI/dagger-local-ci.md) | the local CI seam: the 40 `.yml.bak` pipelines inventoried into `dagger/contracts.json` and executed locally via `make dagger-run`, with `dagger/out/<pipeline>.log` as the PR-comment verdict artifact — no GitHub workflows, no GHCR images |
 | [`docs/BOTS.md`](docs/BOTS.md) | the automation: which bot does what, its cron slot, the skills its legs run under, where secrets go, and every CI/verification target |
 | [`docs/BOT-FLEET.md`](docs/BOT-FLEET.md) | how the thirteen Hermes lanes, the five planner cron jobs, and a red pull request fit together |
 | [`docs/FLEET-SOP.md`](docs/FLEET-SOP.md) | the standard operating procedure: the pipeline a work item follows, the thirteen lanes, the handoffs between them, escalation and pacing |
