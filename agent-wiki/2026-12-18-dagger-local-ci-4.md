@@ -1,6 +1,6 @@
-# 2026-12-18 — dagger-local-ci (issue #4)
+# 2026-12-18 — dagger-local-ci (issue #4, PR #5)
 
-Landed on issue #4. Local CI through the Dagger seam: every `.github/workflows/*.yml` is
+Landed on issue #4 (PR #5). Local CI through the Dagger seam: every `.github/workflows/*.yml` is
 `.yml.bak` (Actions disabled repo-wide, all andyholst repos report enabled=false), and the
 40 pipelines are inventoried into `dagger/contracts.json` and executed locally via make.
 
