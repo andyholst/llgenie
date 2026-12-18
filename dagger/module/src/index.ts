@@ -19,6 +19,18 @@
  *   `dagger/out/<pipeline>.log` (the file an agent posts as a PR comment).
  * - Nothing in this module publishes images, merges, comments or pushes. The .yml.bak
  *   files are never edited, and no GitHub workflow is started or re-enabled.
+ *
+ * Declarative stage chain (`make dagger-ci`):
+ * - `dagger/chains.json` declares an ordered list of stages, each with its own image,
+ *   an optional list of install commands and an ordered list of commands to run.
+ * - Stages run in declaration order inside a Dagger container built per stage image —
+ *   the container that runs the python unit tests carries the repo's pinned requirements,
+ *   so the tests execute against the same python environment a host CI stage would use,
+ *   without the host venv.
+ * - Each stage appends one `verdict=<stage> <exit-code>` line; the first non-zero stage
+ *   stops the chain and the final `chain_rc=<exit-code>` line reports the chain's rc.
+ * - `make dagger-ci` redirects stdout into dagger/out/ci.log and fails non-zero on any
+ *   non-zero verdict or chain_rc.
  */
 import { dag, Directory, object, func } from "@dagger.io/dagger"
 
@@ -118,5 +130,87 @@ export class DaggerPipeline {
     }
 
     return logText()
+  }
+
+  /**
+   * Run a declarative chain of stages declared in `chainArg` (a repo-relative JSON file,
+   * default dagger/chains.json). Each stage names an image, an optional list of install
+   * commands and an ordered list of commands to run. Stages execute in declaration order;
+   * the first non-zero command stops its stage and the chain. Returns the log text;
+   * `make dagger-ci` redirects it into dagger/out/ci.log and fails non-zero on any
+   * non-zero verdict.
+   */
+  @func()
+  async runChain(
+    directoryArg: Directory,
+    chainArg: string,
+  ): Promise<string> {
+    const chainFile = directoryArg.file(chainArg)
+    const chain = JSON.parse(await chainFile.contents())
+    const stages: any[] = Array.isArray(chain.stages) ? chain.stages : []
+    if (!stages.length) {
+      return `unknown chain: ${chainArg} (no stages declared)`
+    }
+
+    const lines: string[] = [
+      `# chain: ${chain.name ?? chainArg}`,
+      `# source: ${chainArg}`,
+      `# stages: ${stages.length}`,
+      "",
+    ]
+
+    let rc = 0
+    for (const stage of stages) {
+      lines.push(`## stage: ${stage.name}`)
+      lines.push(`# image: ${stage.image}`)
+
+      let base = dag
+        .container()
+        .from(stage.image)
+        .withMountedDirectory("/app", directoryArg, { readOnly: false })
+        .withWorkdir("/app")
+      for (const installCmd of stage.install || []) {
+        base = base.withExec(["sh", "-c", installCmd])
+      }
+
+      let stageFailed = false
+      for (const cmd of stage.commands || []) {
+        lines.push(`$ ${cmd}`)
+        let out = ""
+        let exit = 0
+        try {
+          // redirect output + exit code to files, then read them back so a failing
+          // command still yields its combined output (the exec never throws on the
+          // non-zero exit)
+          const container = base.withExec([
+            "sh", "-c",
+            `${cmd} > /tmp/out.log 2>&1; echo $? > /tmp/exit.log`,
+          ])
+          out = await container.file("/tmp/out.log").contents()
+          exit = parseInt((await container.file("/tmp/exit.log").contents()).trim(), 10) || 0
+        } catch (err) {
+          exit = 1
+          const msg = err instanceof Error ? err.message : String(err)
+          out = `${cmd} failed: ${msg}`
+        }
+        if (out) lines.push(out.trimEnd())
+        lines.push(`# exit=${exit}`)
+        if (exit !== 0) {
+          lines.push(`verdict=${stage.name} ${exit}`)
+          lines.push("")
+          rc = exit
+          stageFailed = true
+          break
+        }
+      }
+      if (!stageFailed) {
+        lines.push(`verdict=${stage.name} 0`)
+        lines.push("")
+      }
+      if (stageFailed) break
+    }
+
+    lines.push(`chain_rc=${rc}`)
+    return lines.join("\n") + "\n"
   }
 }
