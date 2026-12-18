@@ -123,8 +123,10 @@ def main() -> int:
     rc = 0
     with log_file.open("w", encoding="utf-8") as log:
         log.write(f"# pipeline: {name}\n# id: {pipeline.get('id', name)}\n# contract: {pipeline['path']}\n# write_class: {pipeline['write_class']}\n# scope: {pipeline['scope']}\n\n")
+        log.flush()
         for job in order_jobs(pipeline):
             log.write(f"## job: {job['name']}\n")
+            log.flush()
             proc_targets = job.get("make_targets", [])
             if job.get("publish"):
                 # GHCR publish path — never runs locally, regardless of flags.
@@ -141,6 +143,7 @@ def main() -> int:
                 continue
             for target in proc_targets:
                 log.write(f"$ make {target}\n")
+                log.flush()
                 proc = subprocess.run(
                     ["make", target], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT
                 )

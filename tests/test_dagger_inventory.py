@@ -118,7 +118,7 @@ def test_the_runner_writes_the_log_and_verdicts():
         [sys.executable, str(REPO / "scripts" / "dagger_run.py"), "--pipeline", target["id"]],
         cwd=REPO, capture_output=True, text=True,
     )
-    log = REPO / "dagger" / "out" / f"{target['name']}.log"
+    log = REPO / "dagger" / "out" / f"{target['id']}.log"
     assert log.is_file(), proc.stdout + proc.stderr
     text = log.read_text(encoding="utf-8")
     assert "verdict=" in text
