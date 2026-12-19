@@ -8,10 +8,13 @@ host THROUGH THE DAGGER BINARY, and the generated output log is posted as the PR
 
 | Target | What it does |
 |---|---|
+| `make dagger-bootstrap` | Installs or reuses the pinned Dagger CLI from `dagger/module/dagger.json` (v0.21.12): read-back verification, fail-closed sha256, cache under `~/.cache/tools/dagger/<tag>/bin/`; prints the resolved binary path |
+| `make dagger-doctor` | Bootstrap + container-daemon gate: proves `docker info` answers after resolving the CLI; exits 2 naming the missing prerequisite when no daemon runs. `make dagger-run` and `make dagger-ci` invoke the same `--doctor` gate before invoking dagger |
 | `make dagger-inventory` | Regenerates `dagger/contracts.json` from every `.github/workflows/*.yml.bak` (read-only) |
 | `make dagger-inventory-check` | Exits 1 if the committed contract is stale vs the live `.yml.bak` files |
 | `make dagger-check` | Exits 2 if any job names a make target that does not exist, or if a scoped-out (`publish`) pipeline is invoked |
 | `make dagger-run RUN=<pipeline>` | Runs a pipeline through the `dagger` binary (`dagger call -m dagger/module run-pipeline`) against the repo; writes `dagger/out/<pipeline>.log` (gitignored) with per-job verdicts; exits non-zero on any failing job |
+| `make dagger-ci` | ONE make command: runs the declarative chain in `dagger/chains.json` through the pinned dagger binary on the pinned commit (`--repo-ref=$(git rev-parse HEAD)` — each stage container clones the chain's `repo.url` and checks out that commit, so `git ls-files` sees the real tracked list); stages run in declaration order in their own images, the python unit tests run inside the chain with the repo's pinned requirements (no host venv); writes `dagger/out/ci.log` with per-stage verdicts + `chain_rc`, exits non-zero on any non-zero verdict |
 | `make dagger-list` | Lists every pipeline, its scope, write class and job count |
 
 ## The contract
