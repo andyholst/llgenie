@@ -139,11 +139,19 @@ export class DaggerPipeline {
    * the first non-zero command stops its stage and the chain. Returns the log text;
    * `make dagger-ci` redirects it into dagger/out/ci.log and fails non-zero on any
    * non-zero verdict.
+   *
+   * Repo context (issue #7): a mounted host worktree's .git is a FILE pointing outside
+   * the mount, so `git ls-files` returns 0 files inside the container. When repoRef is
+   * non-empty, each stage CLONES the chain's declared repo url inside its container and
+   * checks out that exact commit — a working .git, the CI semantics of the pushed tree
+   * (the repo is public; the clone needs no credentials). An empty repoRef falls back to
+   * the mounted directory (local dry runs).
    */
   @func()
   async runChain(
     directoryArg: Directory,
     chainArg: string,
+    repoRef: string,
   ): Promise<string> {
     const chainFile = directoryArg.file(chainArg)
     const chain = JSON.parse(await chainFile.contents())
@@ -152,9 +160,15 @@ export class DaggerPipeline {
       return `unknown chain: ${chainArg} (no stages declared)`
     }
 
+    const repoUrl = String(chain.repo?.url ?? "")
+    if (repoRef && !repoUrl) {
+      return `REFUSED: chain ${chainArg} pins a repoRef but declares no repo.url to clone`
+    }
+
     const lines: string[] = [
       `# chain: ${chain.name ?? chainArg}`,
       `# source: ${chainArg}`,
+      `# repo: ${repoRef ? `${repoUrl} @ ${repoRef}` : "mounted directory (no repo ref)"}`,
       `# stages: ${stages.length}`,
       "",
     ]
@@ -164,11 +178,19 @@ export class DaggerPipeline {
       lines.push(`## stage: ${stage.name}`)
       lines.push(`# image: ${stage.image}`)
 
-      let base = dag
-        .container()
-        .from(stage.image)
-        .withMountedDirectory("/app", directoryArg, { readOnly: false })
-        .withWorkdir("/app")
+      // One container per stage image. The repo context is either a clone of the pinned
+      // commit (real .git) or the mounted host directory (dry runs without a repoRef).
+      let base = dag.container().from(stage.image).withWorkdir("/app")
+      if (repoRef) {
+        base = base.withExec(["sh", "-c",
+          `git clone --quiet --no-checkout ${repoUrl} /app && git -C /app checkout --quiet ${repoRef}`,
+        ])
+      } else {
+        base = base.withMountedDirectory("/app", directoryArg, { readOnly: false })
+      }
+      for (const prepCmd of chain.prep || []) {
+        base = base.withExec(["sh", "-c", prepCmd])
+      }
       for (const installCmd of stage.install || []) {
         base = base.withExec(["sh", "-c", installCmd])
       }

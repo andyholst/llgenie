@@ -1181,7 +1181,7 @@
       "target": "docs/changes.d/2026-12-18-dagger-local-ci-4.md"
     }
   ],
-  "issues": 2353,
+  "issues": 2354,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",

@@ -162,13 +162,46 @@ def ensure(version: str, force: bool = False) -> str:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def check_daemon() -> bool:
+    """Prove a container daemon is reachable for `dagger call` (issue #4).
+
+    Dagger needs a running docker daemon; with none, `dagger call` hangs and reports
+    an opaque engine-connection error. `make dagger-doctor`, `make dagger-run` and
+    `make dagger-ci` gate on this so the missing prerequisite is NAMED before a chain
+    starts, not discovered as a wedge.
+    """
+    docker = shutil.which("docker")
+    if docker is None:
+        print("[bootstrap] ERROR: no docker CLI on PATH; Dagger needs a running container "
+              "daemon (docker, or colima providing the docker socket)", file=sys.stderr)
+        return False
+    try:
+        proc = subprocess.run([docker, "info", "--format", "{{.ServerVersion}}"],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[bootstrap] ERROR: docker info did not complete ({exc})", file=sys.stderr)
+        return False
+    if proc.returncode != 0:
+        print(f"[bootstrap] ERROR: container daemon unreachable (docker info "
+              f"rc={proc.returncode}: {proc.stderr.strip()[:200]}); start docker/colima",
+              file=sys.stderr)
+        return False
+    print(f"[bootstrap] container daemon reachable (docker server {proc.stdout.strip()})",
+          file=sys.stderr)
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--force", action="store_true", help="re-download even if a matching install exists")
+    ap.add_argument("--doctor", action="store_true",
+                    help="prove a container daemon is reachable after resolving the CLI; exit 2 if not")
     args = ap.parse_args(argv)
 
     version = read_pin(MANIFEST)
     path = ensure(version, force=args.force)
+    if args.doctor and not check_daemon():
+        return 2
     print(path)
     return 0
 

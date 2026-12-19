@@ -1,7 +1,14 @@
 {
   "version": 1,
   "name": "ci",
-  "description": "Declarative local CI chain for llgenie (issue #4). One make command (`make dagger-ci`) runs this chain through the pinned Dagger CLI. Each stage carries its own image and runs its commands in declaration order; the first non-zero command stops the stage and the chain. Stages intentionally run the underlying python commands of the Makefile targets (make lint / make test-unit call the same python scripts) because the Makefile's container seam (nerdctl/docker) does not exist inside a Dagger container — this file is the single source of truth for what runs, when, and with which python environment.",
+  "description": "Declarative local CI chain for llgenie (issue #4). One make command (`make dagger-ci`) runs this chain through the pinned Dagger CLI. Each stage carries its own image and runs its commands in declaration order; the first non-zero command stops the stage and the chain. The chain runs on the commit `make dagger-ci` pins (`git rev-parse HEAD`): the module builds each stage's repo context from a git CLONE of the declared repo url at that commit, so the stages see a working .git — a mounted host worktree's .git is a FILE pointing outside the mount, where git ls-files returns 0 files inside the container (issue #7). Stages intentionally run the underlying python commands of the Makefile targets (make lint / make test-unit call the same python scripts) because the Makefile's container seam (nerdctl/docker) does not exist inside a Dagger container — this file is the single source of truth for what runs, when, and with which python environment.",
+  "repo": {
+    "url": "https://github.com/andyholst/llgenie"
+  },
+  "prep": [
+    "git config user.name 'Asimov Agent'",
+    "git config user.email support@docondee.com"
+  ],
   "stages": [
     {
       "name": "inventory-check",

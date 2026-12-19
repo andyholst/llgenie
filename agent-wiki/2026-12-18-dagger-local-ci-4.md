@@ -50,3 +50,28 @@ Landed on issue #4 (PR #5). Local CI through the Dagger seam: every `.github/wor
 - `make openspec-validate NAME=dagger-local-ci` → valid
 - Inspired by trending-local-llms issue #1942/#1948 (dagger-inventory, read-only contract,
   wiring guard, scope: out publish pipelines).
+
+## Prerequisites + pinned repo context (2026-12-19, issue #4, PR #5, fixes #7)
+
+- `scripts/bootstrap_dagger.py --doctor` — after resolving the pinned CLI, proves a container
+  daemon is reachable (`docker info`); exit 2 names the missing prerequisite (no docker CLI /
+  daemon down) so `dagger call` can never wedge with an opaque engine error.
+- `make dagger-doctor` — that gate as a target; `make dagger-run` and `make dagger-ci` invoke
+  `--doctor` and exit 2 when it fails. Verified: rc=0 on this host (docker server 29.10.1),
+  rc=2 with a PATH that has no docker.
+- PATH-less bootstrap verified end-to-end: `env -i PATH=/usr/bin:/bin` → downloads the pinned
+  v0.21.12 release asset, sha256 fail-closed, installs under `~/.cache/tools/dagger/v0.21.12/`,
+  prints the path. The host prerequisites are exactly: pinned CLI + running docker daemon.
+  Go is NOT needed on the host (the CLI is a static binary; the TS SDK provisions node inside
+  the engine; the engine image is pinned by the CLI version).
+- Repo context (#7): `dagger/chains.json` declares `repo.url` + a git identity in `prep`;
+  `make dagger-ci` passes `--repo-ref=$(git rev-parse HEAD)` and each stage container clones
+  the repo inside the container and checks out that exact commit — a working `.git`, the CI
+  semantics of the pushed tree (repo is public, no credentials in-container). An empty
+  repoRef falls back to the mounted host directory.
+- `tests/test_bootstrap_dagger.py` — 9 hermetic tests (pin is a real semver, manifest fatal,
+  daemon down/no-CLI/ready, doctor exit codes, chain pins the clone, doctor is a documented
+  .PHONY target). `tests/test_bootstrap_dagger.py` + `tests/test_dagger_inventory.py` → 17 passed.
+- `make openspec-validate NAME=dagger-local-ci` → valid. The chain's green verdict is gated on
+  issue #6 (the vacuified CI wiring debt): the host battery reproduces the chain's 373 test
+  failures on `main`, so `make dagger-ci` runs faithfully, and a green chain needs #6 landed.

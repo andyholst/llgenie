@@ -78,7 +78,7 @@ The pinned Dagger CLI (engineVersion, `dagger/module/dagger.json`) SHALL be inst
 
 ### Requirement: The declarative stage chain runs inside the dagger binary
 
-`make dagger-ci` SHALL run the chain declared in `dagger/chains.json` through the pinned dagger binary (`dagger call -m dagger/module run-chain --chain-arg=dagger/chains.json --directory-arg=.`): one container per stage image, install commands then commands per stage, stages in declaration order, the first non-zero command stopping its stage and the chain. Each stage SHALL append one `verdict=<stage> <exit-code>` line to the log, and the module SHALL append a final `chain_rc=<exit-code>` line. The target SHALL redirect stdout into `dagger/out/ci.log`, print the log, and exit non-zero on any non-zero stage verdict or non-zero chain_rc. The python unit tests stage SHALL run the hermetic unit suite inside the container with the repo's pinned requirements — no host venv, no nerdctl/docker seam — so the tests execute against the same python environment a host CI stage uses.
+`make dagger-ci` SHALL run the chain declared in `dagger/chains.json` through the pinned dagger binary (`dagger call -m dagger/module run-chain --chain-arg=dagger/chains.json --directory-arg=. --repo-ref=$(git rev-parse HEAD)`): one container per stage image, install commands then commands per stage, stages in declaration order, the first non-zero command stopping its stage and the chain. Each stage SHALL append one `verdict=<stage> <exit-code>` line to the log, and the module SHALL append a final `chain_rc=<exit-code>` line. The target SHALL redirect stdout into `dagger/out/ci.log`, print the log, and exit non-zero on any non-zero stage verdict or non-zero chain_rc. The python unit tests stage SHALL run the hermetic unit suite inside the container with the repo's pinned requirements — no host venv, no nerdctl/docker seam — so the tests execute against the same python environment a host CI stage uses.
 
 #### Scenario: A green chain writes the log with per-stage verdicts and chain_rc=0
 
@@ -93,3 +93,42 @@ The pinned Dagger CLI (engineVersion, `dagger/module/dagger.json`) SHALL be inst
 - **When** the chain runs
 - **Then** the failing stage appends `verdict=<stage> <exit-code>` (non-zero), later stages do not run, the final `chain_rc=<exit-code>` line is non-zero, and `make dagger-ci` exits non-zero
 - **Test:** the chain's own fail path (first non-zero stage breaks the loop and sets chain_rc)
+
+### Requirement: The bootstrap proves the prerequisites before a chain can start
+
+`scripts/bootstrap_dagger.py --doctor` SHALL, after resolving the pinned CLI, prove a container daemon is reachable (`docker info`) and exit 2 naming the missing prerequisite when none is — `dagger call` hangs with an opaque engine error when no daemon runs. `make dagger-doctor` SHALL run that gate, and `make dagger-run` and `make dagger-ci` SHALL invoke `--doctor` and exit 2 when it fails. `make dagger-ci` SHALL pin the chain to the commit `git rev-parse HEAD` names via `--repo-ref`, and each stage container SHALL clone the chain's declared `repo.url` and check out exactly that commit, so the stages see a working `.git` (a mounted host worktree's `.git` is a file pointing outside the mount — `git ls-files` returns 0 files inside the container, #7). An empty repoRef falls back to the mounted directory.
+
+#### Scenario: No docker CLI is named, not wedged
+
+- **Given** a PATH with no docker CLI
+- **When** the bootstrap runs with `--doctor`
+- **Then** it exits 2 and stderr names the missing container daemon
+- **Test:** tests/test_bootstrap_dagger.py::test_daemon_check_fails_loudly_when_no_docker_cli
+
+#### Scenario: A daemon that is down is named
+
+- **Given** a docker CLI whose daemon does not answer
+- **When** the bootstrap runs with `--doctor`
+- **Then** it exits 2 with the `docker info` failure quoted
+- **Test:** tests/test_bootstrap_dagger.py::test_daemon_check_fails_when_the_daemon_is_down
+
+#### Scenario: A ready host prints the pinned binary
+
+- **Given** the pinned CLI resolved and a reachable daemon
+- **When** the bootstrap runs with `--doctor`
+- **Then** it exits 0 and stdout is the resolved binary path
+- **Test:** tests/test_bootstrap_dagger.py::test_doctor_prints_the_pinned_binary_path_when_ready
+
+#### Scenario: The chain pins its repo context to the pushed commit
+
+- **Given** `dagger/chains.json` declaring `repo.url` and a git identity in `prep`
+- **When** `make dagger-ci` runs
+- **Then** the module clones `repo.url` inside each stage container and checks out the commit `git rev-parse HEAD` names, and the clone gets the declared git identity
+- **Test:** tests/test_bootstrap_dagger.py::test_the_chain_declares_a_pinned_repo_context
+
+#### Scenario: The pin is a usable tag version
+
+- **Given** `dagger/module/dagger.json`
+- **When** the bootstrap reads the pin
+- **Then** it is a full semver tag (the manifest's `engineVersion` minus the `v`), never a floating prefix, and a missing manifest is fatal
+- **Test:** tests/test_bootstrap_dagger.py::test_the_pin_is_a_usable_tag_version_not_latest
