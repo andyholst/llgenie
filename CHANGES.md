@@ -16,6 +16,7 @@ a note that does not exist, or when a row is malformed.
 
 | Date | Change | Record | Issue / PR |
 |---|---|---|---|
+| 2026-12-18 | `make dagger-*` targets inventorize and execute the 40 `.yml.bak` pipelines locally via Dagger/make, writing `dagger/out/<pipeline>.log` for PR comments — no GitHub workflows, no GHCR images | [2026-12-18-dagger-local-ci-4.md](agent-wiki/2026-12-18-dagger-local-ci-4.md) | #4 |
 | 2026-12-16 | `make check-wiki-lookup` ignores dot-dir build artifacts (`agent-wiki/.build/`) in its note denominator, so rendered lane hosts stop reddening (issue #7175, PR #7178) | [2026-12-16-wiki-lookup-build-dir-denominator-7175.md](agent-wiki/2026-12-16-wiki-lookup-build-dir-denominator-7175.md) | #7175 |
 | 2026-12-16 | folded the live `llgenie-planner` rulebook — grounded-citations ledger/provenance/reports plus arxiv metadata and connector edits — into `agents/llgenie-planner/`; `make check-agent-profiles` clears after `make sync-agent-profile PROFILE=llgenie-planner` (issue #7176, PR #PENDING) | [2026-12-16-planner-grounded-citations-foldin-7176.md](agent-wiki/2026-12-16-planner-grounded-citations-foldin-7176.md) | #7176 |
 | 2026-12-16 | ruleset apply success line parsed from the platform response (was fake `HTTP 0` on a live apply, #7187); two stubbed-apply tests | [2026-12-16-main-ruleset-apply-status-echo-7187.md](agent-wiki/2026-12-16-main-ruleset-apply-status-echo-7187.md) | #7187 |

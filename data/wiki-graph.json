@@ -1,8 +1,8 @@
 {
-  "nodes": 1340,
+  "nodes": 1341,
   "edges": 273,
   "linked_nodes": 194,
-  "orphans": 1146,
+  "orphans": 1147,
   "orphan_notes": [
     "2026-08-26-issue46-repair-spawn-reuse-worktree",
     "2026-09-05-top-tier-trending-download",
@@ -1148,12 +1148,12 @@
     "2026-12-16-freetoken-wheel-jaraco-floors-7134",
     "2026-12-16-mac-trend-pick-48gb-7173",
     "2026-12-16-main-ruleset-apply-status-echo-7187",
+    "2026-12-18-dagger-local-ci-4",
     "index",
     "log"
   ],
   "components": 16,
-  "dangling": [],
-  "references": [
+  "dangling": [
     {
       "note": "2026-11-02-stale-branch-read-failure-reds-1514",
       "target": ".github/workflows/stale-branch-cleanup.yml"
@@ -1171,7 +1171,17 @@
       "target": ".github/workflows/stale-branch-cleanup.yml"
     }
   ],
-  "issues": 2351,
+  "references": [
+    {
+      "note": "2026-12-18-dagger-local-ci-4",
+      "target": "docs/CI/dagger-local-ci.md"
+    },
+    {
+      "note": "2026-12-18-dagger-local-ci-4",
+      "target": "docs/changes.d/2026-12-18-dagger-local-ci-4.md"
+    }
+  ],
+  "issues": 2354,
   "graph": [
     {
       "note": "2026-10-11-engine-bump-install-kind",

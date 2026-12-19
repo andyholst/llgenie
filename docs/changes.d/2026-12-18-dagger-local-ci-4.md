@@ -1,0 +1,1 @@
+| 2026-12-18 | `make dagger-*` targets inventorize and execute the 40 `.yml.bak` pipelines locally via Dagger/make, writing `dagger/out/<pipeline>.log` for PR comments — no GitHub workflows, no GHCR images | [2026-12-18-dagger-local-ci-4.md](agent-wiki/2026-12-18-dagger-local-ci-4.md) | #4 |
